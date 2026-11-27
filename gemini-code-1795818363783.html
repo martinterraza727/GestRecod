@@ -1,0 +1,3142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestor de Planes y Vencimientos</title>
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-alt: #F1F5F9;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --navy: #1E3A8A;
+      --navy-hover: #172554;
+      --navy-soft: #EFF6FF;
+      --red: #B91C1C;
+      --red-bg: #FEF2F2;
+      --red-border: #FECACA;
+      --orange: #C2410C;
+      --orange-bg: #FFF7ED;
+      --orange-border: #FED7AA;
+      --amber: #A16207;
+      --amber-bg: #FEFCE8;
+      --amber-border: #FEF08A;
+      --green: #15803D;
+      --green-bg: #F0FDF4;
+      --green-border: #BBF7D0;
+      --purple: #6D28D9;
+      --purple-bg: #F5F3FF;
+      --purple-border: #DDD6FE;
+      --slate-bg: #F1F5F9;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.16);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header.app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: var(--navy); color: #fff;
+      display: grid; place-items: center;
+      font-weight: 700; font-size: 16px; letter-spacing: -0.5px;
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -0.2px; }
+    .brand p { font-size: 12px; color: var(--text-muted); }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .ref-date-box {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 4px 10px;
+      font-size: 12px; color: var(--text-secondary);
+    }
+    .ref-date-box input[type="date"] {
+      border: none; background: transparent; font-family: inherit;
+      font-size: 12px; font-weight: 600; color: var(--text); outline: none; cursor: pointer;
+    }
+
+    .backup-banner {
+      background: var(--amber-bg); border-bottom: 1px solid var(--amber-border);
+      color: var(--amber); padding: 8px 20px; font-size: 13px;
+      display: none; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+    }
+    .backup-banner.show { display: flex; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 12px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+      font-family: inherit; font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: all 0.15s ease; white-space: nowrap; text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-alt); border-color: #94A3B8; }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .btn-primary:hover:not(:disabled) { background: var(--navy-hover); border-color: var(--navy-hover); }
+
+    .btn-success { background: var(--green); color: #fff; border-color: var(--green); }
+    .btn-success:hover:not(:disabled) { background: #166534; border-color: #166534; }
+
+    .btn-danger { background: var(--surface); color: var(--red); border-color: var(--red-border); }
+    .btn-danger:hover:not(:disabled) { background: var(--red-bg); }
+
+    .btn-ghost { border-color: transparent; background: transparent; color: var(--text-secondary); }
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-alt); color: var(--text); border-color: transparent; }
+
+    .btn-sm { padding: 4px 8px; font-size: 12px; }
+    .btn-xs { padding: 2px 6px; font-size: 11px; }
+
+    .dropdown { position: relative; display: inline-block; }
+    .dropdown-menu {
+      position: absolute; right: 0; top: calc(100% + 6px);
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow-md);
+      min-width: 245px; padding: 6px; display: none; z-index: 60;
+    }
+    .dropdown.open .dropdown-menu { display: block; }
+    .dropdown-item {
+      width: 100%; text-align: left; padding: 8px 10px; border: none; background: transparent;
+      border-radius: var(--radius-sm); font-family: inherit; font-size: 13px; color: var(--text);
+      cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .dropdown-item:hover { background: var(--surface-alt); }
+    .dropdown-item.danger { color: var(--red); }
+    .dropdown-item.danger:hover { background: var(--red-bg); }
+    .dropdown-divider { height: 1px; background: var(--border); margin: 4px 0; }
+    .dropdown-meta { font-size: 11px; color: var(--text-muted); padding: 6px 10px 4px; }
+
+    main.container {
+      max-width: 1560px; width: 100%; margin: 0 auto;
+      padding: 18px 20px 40px; flex: 1; display: flex; flex-direction: column; gap: 16px;
+    }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; cursor: pointer; transition: all 0.15s ease; box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; gap: 4px; text-align: left;
+    }
+    .kpi-card:hover { border-color: #94A3B8; transform: translateY(-1px); }
+    .kpi-card.active { border-color: var(--navy); box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.15); }
+    .kpi-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px;
+      color: var(--text-muted); display: flex; align-items: center; justify-content: space-between;
+    }
+    .kpi-value { font-size: 24px; font-weight: 700; color: var(--text); line-height: 1.15; }
+    .kpi-sub { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .toolbar-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 14px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px;
+    }
+    .tabs-nav {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .tab-btn {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid transparent;
+      background: transparent; color: var(--text-secondary); font-family: inherit;
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: var(--surface-alt); color: var(--text); }
+    .tab-btn.active { background: var(--navy); color: #fff; }
+    .tab-count {
+      font-size: 11px; padding: 1px 6px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08); font-weight: 600;
+    }
+    .tab-btn.active .tab-count { background: rgba(255, 255, 255, 0.22); color: #fff; }
+
+    .filters-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .filters-left, .filters-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .input, .select, .textarea {
+      font-family: inherit; font-size: 13px; color: var(--text); background: var(--surface);
+      border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+      padding: 7px 10px; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--navy); box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1);
+    }
+    .search-input { min-width: 260px; }
+
+    .table-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden;
+    }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    thead th {
+      background: var(--surface-alt); color: var(--text-secondary);
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+      padding: 11px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; user-select: none;
+    }
+    thead th.sortable { cursor: pointer; }
+    thead th.sortable:hover { color: var(--navy); background: #E2E8F0; }
+
+    tbody td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    body.compact tbody td { padding: 6px 10px; font-size: 13px; }
+    body.compact thead th { padding: 8px 10px; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #F8FAFC; }
+    tbody tr.row-broken { background: #FEF2F2; }
+    tbody tr.row-broken:hover { background: #FEE2E2; }
+    tbody tr.row-overdue { background: #FFFAFA; }
+    tbody tr.row-today { background: #FFFBF5; }
+    tbody tr.row-soon { background: #FEFEF5; }
+    tbody tr.row-promise { background: #FAF8FF; }
+    tbody tr.row-done { opacity: 0.72; background: #F8FAFC; }
+
+    .client-name { font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .client-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .dni-cell { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .dni-btn {
+      background: transparent; border: 1px solid transparent; border-radius: 4px;
+      padding: 2px 5px; font-family: inherit; font-size: 13px; font-weight: 500;
+      color: var(--text); cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .dni-btn:hover { background: var(--surface-alt); border-color: var(--border); color: var(--navy); }
+    .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      white-space: nowrap; border: 1px solid transparent;
+    }
+    .badge-red { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+    .badge-orange { background: var(--orange-bg); color: var(--orange); border-color: var(--orange-border); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+    .badge-green { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+    .badge-purple { background: var(--purple-bg); color: var(--purple); border-color: var(--purple-border); }
+    .badge-navy { background: var(--navy-soft); color: var(--navy); border-color: #BFDBFE; }
+    .badge-slate { background: var(--slate-bg); color: var(--text-secondary); border-color: var(--border); }
+    .badge-click { cursor: pointer; }
+    .badge-click:hover { filter: brightness(0.95); }
+
+    .cuotas-box { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .prog-track { width: 58px; height: 6px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }
+    .prog-fill { height: 100%; background: var(--navy); border-radius: 999px; }
+    .prog-fill.done { background: var(--green); }
+    .prog-fill.warn { background: var(--red); }
+
+    .row-actions { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+
+    .empty-state {
+      padding: 42px 24px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+    }
+    .dropzone {
+      position: relative;
+      border: 2px dashed var(--border-strong); border-radius: var(--radius);
+      padding: 22px 26px; background: var(--bg); max-width: 620px; width: 100%;
+      transition: all 0.15s ease; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .dropzone.dragover { border-color: var(--navy); background: var(--navy-soft); }
+
+    .native-file-input {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 8px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      max-width: 100%;
+      cursor: pointer;
+    }
+
+    .import-tabs {
+      display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 8px;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px); display: none; align-items: center; justify-content: center;
+      padding: 16px; z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: var(--shadow-lg); width: 100%; max-width: 680px; max-height: 92vh;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal.modal-lg { max-width: 940px; }
+    .modal.modal-sm { max-width: 480px; }
+    .modal-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .modal-header h2 { font-size: 16px; font-weight: 700; }
+    .modal-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .modal-footer {
+      padding: 12px 20px; border-top: 1px solid var(--border); background: var(--bg);
+      display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
+    }
+
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+
+    .audit-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .audit-stat { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .audit-stat .lbl { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+    .audit-stat .val { font-size: 18px; font-weight: 700; margin-top: 2px; }
+
+    .timeline { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; padding-right: 4px; }
+    .timeline-item { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; background: var(--bg); font-size: 12.5px; }
+    .timeline-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
+
+    .alert-box { padding: 10px 12px; border-radius: var(--radius-sm); font-size: 12.5px; border: 1px solid var(--border); background: var(--surface-alt); }
+    .alert-box.warn { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+    .alert-box.danger { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+    .alert-box.info { background: var(--navy-soft); border-color: #BFDBFE; color: var(--navy); }
+    .alert-box.ok { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+
+    .toast-wrap { position: fixed; bottom: 20px; right: 20px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      background: #0F172A; color: #fff; padding: 11px 14px; border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md); font-size: 13px; display: flex; align-items: center; gap: 12px; max-width: 440px;
+    }
+    .toast button {
+      background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 4px; padding: 3px 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .toast button:hover { background: rgba(255,255,255,0.28); }
+
+    footer.app-footer { border-top: 1px solid var(--border); background: var(--surface); padding: 12px 20px; font-size: 12px; color: var(--text-muted); }
+    .footer-inner { max-width: 1560px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+    @media (max-width: 1180px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 720px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .form-grid, .form-grid-3, .audit-stats { grid-template-columns: 1fr; }
+      .search-input { min-width: 100%; }
+    }
+
+    @media print {
+      header.app-header, .backup-banner, .toolbar-card, .row-actions, footer.app-footer, .modal-backdrop, .toast-wrap { display: none !important; }
+      body { background: #fff; font-size: 11px; }
+      main.container { padding: 0; max-width: 100%; }
+      .kpi-grid { grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 10px; }
+      .kpi-card { box-shadow: none; padding: 8px; }
+      .table-card { box-shadow: none; border: 1px solid #cbd5e1; }
+      th:last-child, td:last-child { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark">GP</div>
+        <div>
+          <h1>Gestor de Planes y Vencimientos</h1>
+          <p>100% local y offline · Lector propio de Excel (.xlsx / .csv / Pegado directo)</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <label class="ref-date-box" title="Fecha utilizada para calcular vencimientos y atrasos">
+          <span>Fecha ref.:</span>
+          <input type="date" id="refDateInput">
+          <button type="button" class="btn btn-xs btn-ghost" id="btnToday" title="Volver a hoy">Hoy</button>
+        </label>
+
+        <button type="button" class="btn btn-primary" id="btnNewPlan">+ Nuevo plan</button>
+        <button type="button" class="btn" id="btnOpenImport">Importar Excel</button>
+        <button type="button" class="btn" id="btnOpenTemplates">Plantillas</button>
+
+        <div class="dropdown" id="dataDropdown">
+          <button type="button" class="btn" id="btnDataMenu">Respaldo y Datos ▾</button>
+          <div class="dropdown-menu">
+            <div class="dropdown-meta" id="backupStatusMeta">Último respaldo: Nunca</div>
+            <button type="button" class="dropdown-item" id="btnDirectBackup">Guardar respaldo directo (PC) <span>⚡</span></button>
+            <button type="button" class="dropdown-item" id="btnExportExcel">Exportar planilla (.csv Excel) <span>↓</span></button>
+            <button type="button" class="dropdown-item" id="btnExportJSON">Descargar copia JSON <span>↓</span></button>
+            <button type="button" class="dropdown-item" id="btnImportJSON">Restaurar copia JSON <span>↑</span></button>
+            <div class="dropdown-divider"></div>
+            <button type="button" class="dropdown-item" id="btnLoadSamples">Cargar casos de ejemplo</button>
+            <button type="button" class="dropdown-item" id="btnPrint">Imprimir listado</button>
+            <div class="dropdown-divider"></div>
+            <button type="button" class="dropdown-item danger" id="btnClearAll">Vaciar base local</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="backup-banner" id="backupBanner">
+    <span id="backupBannerText">Pasaron varios días desde tu último respaldo local.</span>
+    <button type="button" class="btn btn-sm btn-primary" id="btnBannerBackup">Guardar respaldo ahora</button>
+    <button type="button" class="btn btn-sm btn-ghost" id="btnDismissBanner">Más tarde</button>
+  </div>
+
+  <main class="container">
+    <section class="kpi-grid" id="kpiGrid" aria-label="Resumen de cartera"></section>
+
+    <section class="toolbar-card" aria-label="Filtros y controles">
+      <nav class="tabs-nav" id="tabsNav" aria-label="Vistas rápidas"></nav>
+
+      <div class="filters-row">
+        <div class="filters-left">
+          <input type="search" id="searchInput" class="input search-input" placeholder="Buscar por nombre, DNI (con o sin puntos) o nota...">
+          <select id="monthFilter" class="select" aria-label="Filtrar por mes de vencimiento">
+            <option value="">Todos los meses de vto.</option>
+          </select>
+          <select id="cooldownSelect" class="select" title="Ocultar en 'Para gestionar hoy' casos avisados recientemente">
+            <option value="3">Espera entre avisos: 3 días</option>
+            <option value="5">Espera entre avisos: 5 días</option>
+            <option value="7">Espera entre avisos: 7 días</option>
+            <option value="0">Sin espera (mostrar todos)</option>
+          </select>
+        </div>
+
+        <div class="filters-right">
+          <span id="resultCounter" style="font-size:12px; color:var(--text-muted); font-weight:600;"></span>
+          <button type="button" class="btn btn-sm" id="btnToggleDensity">Vista compacta</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="table-card" aria-label="Listado de planes">
+      <div class="table-wrap" id="tableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="sortable" data-sort="nombre">Cliente / Etiquetas <span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="dni">DNI <span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="cuotas">Cuotas <span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="proxVto">Próximo Vto. <span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="vencidas">Mora acumulada <span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="estado">Estado / Promesa <span class="sort-ind"></span></th>
+              <th>Último aviso</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="plansTbody"></tbody>
+        </table>
+      </div>
+      <div id="emptyContainer" style="display:none;"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <span id="footerStats">0 planes cargados</span>
+      <span id="footerBackupInfo">Almacenamiento 100% local en este navegador</span>
+    </div>
+  </footer>
+
+  <!-- JSON backup file input -->
+  <input type="file" id="jsonFileInput" accept=".json" style="display:none;">
+
+  <!-- Modal: Import Excel / Paste -->
+  <div class="modal-backdrop" id="importModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2>Importar planilla Excel</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-close="importModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="import-tabs">
+          <button type="button" class="tab-btn active" id="tabImportFile">1. Subir archivo (.xlsx / .csv / .xls)</button>
+          <button type="button" class="tab-btn" id="tabImportPaste">2. Pegar directo desde Excel (Ctrl+C / Ctrl+V)</button>
+        </div>
+
+        <!-- Mode 1: File -->
+        <div id="paneImportFile">
+          <div class="dropzone" id="modalDropzone" style="max-width:100%;">
+            <div style="font-weight:700; font-size:15px;">Elegí tu archivo Excel o arrastralo dentro de este recuadro</div>
+            <div style="font-size:12px; color:var(--text-muted);">
+              Funciona 100% offline con descompresor propio (sin depender de internet). Compatible con <em>Informes pc1.xlsx</em>, planillas unificadas y CSV.
+            </div>
+            <input type="file" id="modalFileInput" class="native-file-input" accept=".xlsx,.xlsm,.csv,.tsv,.txt,.xls">
+          </div>
+        </div>
+
+        <!-- Mode 2: Direct Paste -->
+        <div id="paneImportPaste" style="display:none; flex-direction:column; gap:10px;">
+          <div class="alert-box info">
+            Abrí tu planilla en Excel o Google Sheets, presioná <strong>Ctrl + A</strong> (seleccionar todo), <strong>Ctrl + C</strong> (copiar) y pegalo abajo con <strong>Ctrl + V</strong>.
+          </div>
+          <textarea id="pasteTextarea" class="textarea" rows="6" placeholder="Pegá aquí las filas copiadas desde Excel..."></textarea>
+          <div>
+            <button type="button" class="btn btn-primary btn-sm" id="btnParsePasted">Analizar datos pegados</button>
+          </div>
+        </div>
+
+        <div id="importStatusBox" style="display:none;"></div>
+
+        <div id="importSheetRow" style="display:none; align-items:center; gap:10px;">
+          <label for="sheetSelector" style="font-size:12px; font-weight:600; color:var(--text-secondary);">Hoja detectada:</label>
+          <select id="sheetSelector" class="select"></select>
+        </div>
+
+        <!-- Manual column mapper fallback when headers are non-standard -->
+        <div id="manualMapperSection" style="display:none; flex-direction:column; gap:10px; border:1px solid var(--amber-border); background:var(--amber-bg); padding:12px; border-radius:var(--radius-sm);">
+          <div style="font-weight:700; font-size:13px; color:var(--amber);">Asignación manual de columnas (los encabezados no coincidieron automáticamente)</div>
+          <div class="form-grid-3">
+            <div class="form-group"><label for="mapColNombre">Columna Nombre</label><select id="mapColNombre" class="select"></select></div>
+            <div class="form-group"><label for="mapColDni">Columna DNI</label><select id="mapColDni" class="select"></select></div>
+            <div class="form-group"><label for="mapColMonto">Columna Monto</label><select id="mapColMonto" class="select"></select></div>
+            <div class="form-group"><label for="mapColPagadas">Columna C. Pagadas</label><select id="mapColPagadas" class="select"></select></div>
+            <div class="form-group"><label for="mapColTotal">Columna T. Cuotas</label><select id="mapColTotal" class="select"></select></div>
+            <div class="form-group"><label for="mapColInicio">Columna Fecha inicio</label><select id="mapColInicio" class="select"></select></div>
+          </div>
+          <div>
+            <button type="button" class="btn btn-primary btn-sm" id="btnApplyManualMap">Aplicar columnas elegidas</button>
+          </div>
+        </div>
+
+        <div id="importAuditSection" style="display:none; flex-direction:column; gap:12px;">
+          <div class="audit-stats" id="auditStats"></div>
+          <div id="importWarnings"></div>
+          <div>
+            <div style="font-size:12px; font-weight:700; color:var(--text-secondary); margin-bottom:6px; text-transform:uppercase;">
+              Vista previa (primeros 10 ordenados por próximo vencimiento)
+            </div>
+            <div style="border:1px solid var(--border); border-radius:var(--radius-sm); overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nombre</th>
+                    <th>DNI</th>
+                    <th>Pagadas / Total</th>
+                    <th>Inicio</th>
+                    <th>Regla</th>
+                    <th>Próximo Vto.</th>
+                    <th>Notas</th>
+                  </tr>
+                </thead>
+                <tbody id="importPreviewTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Modo de importación</label>
+            <div style="display:flex; gap:14px; flex-wrap:wrap; margin-top:2px;">
+              <label style="display:flex; align-items:center; gap:6px; font-weight:500; color:var(--text); cursor:pointer;">
+                <input type="radio" name="importMode" value="merge" checked>
+                Combinar inteligente (agrega nuevos sin duplicar por DNI + Inicio + Monto y conserva historial/promesas)
+              </label>
+              <label style="display:flex; align-items:center; gap:6px; font-weight:500; color:var(--text); cursor:pointer;">
+                <input type="radio" name="importMode" value="replace">
+                Reemplazar toda la base actual
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="importModal">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmImport" disabled>Confirmar importación</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Plan & Bitácora -->
+  <div class="modal-backdrop" id="planModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="planModalTitle">Ficha del plan</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-close="planModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="planForm" class="form-grid">
+          <input type="hidden" id="fId">
+          <div class="form-group full">
+            <label for="fNombre">Nombre y Apellido *</label>
+            <input type="text" id="fNombre" class="input" required>
+          </div>
+          <div class="form-group">
+            <label for="fDni">DNI *</label>
+            <input type="text" id="fDni" class="input" placeholder="Ej. 39681405" required>
+          </div>
+          <div class="form-group">
+            <label for="fMonto">Monto de cuota ($) *</label>
+            <input type="number" id="fMonto" class="input" min="0" step="1" required>
+          </div>
+          <div class="form-group">
+            <label for="fPagadas">Cuotas pagadas *</label>
+            <input type="number" id="fPagadas" class="input" min="0" step="1" required>
+          </div>
+          <div class="form-group">
+            <label for="fTotal">Total de cuotas *</label>
+            <input type="number" id="fTotal" class="input" min="1" step="1" required>
+          </div>
+          <div class="form-group">
+            <label for="fInicio">Fecha de inicio *</label>
+            <input type="date" id="fInicio" class="input" required>
+          </div>
+          <div class="form-group">
+            <label for="fRegla">Regla de vencimiento</label>
+            <select id="fRegla" class="select">
+              <option value="Fecha inicio">Día de fecha de inicio</option>
+              <option value="Fin de mes">Fin de mes (último día)</option>
+              <option value="Día 10">Fijo día 10 de cada mes</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fDebito">Modalidad de cobro</label>
+            <select id="fDebito" class="select">
+              <option value="no">Manual / Transferencia / Efectivo</option>
+              <option value="si">Débito automático (DÉBITO)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fPromesaFecha">Promesa de pago (opcional)</label>
+            <input type="date" id="fPromesaFecha" class="input">
+          </div>
+          <div class="form-group full">
+            <label for="fNotas">Observaciones fijas</label>
+            <input type="text" id="fNotas" class="input" placeholder="Ej. Abona fin de mes, acuerdo especial...">
+          </div>
+        </form>
+
+        <div id="bitacoraSection" style="display:none; border-top:1px solid var(--border); padding-top:12px;">
+          <div style="font-size:12px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; margin-bottom:8px;">
+            Bitácora de gestiones
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <input type="text" id="newLogInput" class="input" style="flex:1;" placeholder="Agregar nota rápida de respuesta del cliente...">
+            <button type="button" class="btn btn-sm" id="btnAddLogNote">Agregar nota</button>
+          </div>
+          <div class="timeline" id="bitacoraTimeline"></div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button type="button" class="btn btn-danger" id="btnDeletePlanModal" style="display:none;">Eliminar plan</button>
+        <div style="display:flex; gap:8px; margin-left:auto;">
+          <button type="button" class="btn" data-close="planModal">Cancelar</button>
+          <button type="submit" form="planForm" class="btn btn-primary">Guardar cambios</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Quick Promise -->
+  <div class="modal-backdrop" id="promiseModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>Registrar promesa de pago</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-close="promiseModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="promiseClientInfo" style="font-weight:600;"></div>
+        <div class="form-group">
+          <label for="pFecha">Fecha comprometida</label>
+          <input type="date" id="pFecha" class="input">
+        </div>
+        <div class="form-group">
+          <label for="pNota">Detalle / respuesta del cliente</label>
+          <input type="text" id="pNota" class="input" placeholder="Ej. Transfiere el viernes al cobrar">
+        </div>
+        <div class="alert-box info">
+          El caso se pausará de la bandeja <strong>Para gestionar hoy</strong> hasta esa fecha. Si se vence sin registrar el pago, subirá primero como <strong>Promesa incumplida</strong>.
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button type="button" class="btn btn-danger btn-sm" id="btnClearPromise" style="display:none;">Quitar promesa</button>
+        <div style="display:flex; gap:8px; margin-left:auto;">
+          <button type="button" class="btn" data-close="promiseModal">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="btnSavePromise">Guardar promesa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Message Generator -->
+  <div class="modal-backdrop" id="msgModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="msgModalTitle">Mensaje de seguimiento</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-close="msgModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="msgAlerts" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+        <div id="msgModeSwitch" style="display:none; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:12px; font-weight:600; color:var(--text-secondary);">Alcance del mensaje:</span>
+          <button type="button" class="btn btn-sm" id="btnMsgSingle">Solo este plan</button>
+          <button type="button" class="btn btn-sm" id="btnMsgConsolidated">Consolidado (todos sus planes)</button>
+        </div>
+
+        <div class="form-group" id="msgToneGroup">
+          <label for="msgToneSelect">Nivel de tono</label>
+          <select id="msgToneSelect" class="select">
+            <option value="preventivo">Preventivo (1 a 3 días antes)</option>
+            <option value="hoy">Día del vencimiento (Hoy)</option>
+            <option value="atraso">Atraso reciente (1 a 15 días)</option>
+            <option value="fuerte">Mora fuerte / Riesgo caducidad (+15 días o 2+ cuotas)</option>
+            <option value="promesa_incumplida">Promesa incumplida</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="msgTextarea">Texto listo para enviar (editable)</label>
+          <textarea id="msgTextarea" class="textarea" rows="6"></textarea>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-secondary); cursor:pointer;">
+          <input type="checkbox" id="chkLogNotice" checked>
+          Registrar automáticamente la fecha de hoy en "Último aviso" y en la bitácora al copiar o abrir WhatsApp
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="msgModal">Cerrar</button>
+        <button type="button" class="btn btn-primary" id="btnCopyMsg">Copiar mensaje</button>
+        <button type="button" class="btn btn-success" id="btnOpenWA">Abrir en WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Templates Config -->
+  <div class="modal-backdrop" id="templatesModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2>Plantillas de mensajes</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-close="templatesModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert-box info">
+          Variables disponibles: <code>{nombre}</code>, <code>{cuota_actual}</code>, <code>{total_cuotas}</code>, <code>{cuotas_vencidas}</code>, <code>{monto}</code>, <code>{monto_atrasado}</code>, <code>{fecha_vto}</code>, <code>{dias}</code>.
+          En el mensaje consolidado también podés usar <code>{detalle_planes}</code> y <code>{total_adeudado}</code>.
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="tplPreventivo">Preventivo (1 a 3 días antes)</label>
+            <textarea id="tplPreventivo" class="textarea" rows="3"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="tplHoy">Día del vencimiento (Hoy)</label>
+            <textarea id="tplHoy" class="textarea" rows="3"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="tplAtraso">Atraso reciente (1 a 15 días)</label>
+            <textarea id="tplAtraso" class="textarea" rows="3"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="tplFuerte">Mora fuerte (+15 días o 2+ cuotas vencidas)</label>
+            <textarea id="tplFuerte" class="textarea" rows="3"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="tplPromesa">Promesa incumplida</label>
+            <textarea id="tplPromesa" class="textarea" rows="3"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="tplConsolidado">Mensaje consolidado (cliente con varios planes)</label>
+            <textarea id="tplConsolidado" class="textarea" rows="3"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button type="button" class="btn btn-ghost" id="btnResetTemplates">Restaurar predeterminadas</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn" data-close="templatesModal">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="btnSaveTemplates">Guardar plantillas</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= CONSTANTS & STORAGE KEYS ================= */
+      const LS_PLANS = 'gpv_plans_v3';
+      const LS_TEMPLATES = 'gpv_templates_v3';
+      const LS_META = 'gpv_meta_v3';
+
+      const DEFAULT_TEMPLATES = {
+        preventivo: 'Hola {nombre}, te recordamos que el {fecha_vto} vence tu cuota {cuota_actual}/{total_cuotas} por {monto}. Cualquier consulta estamos a disposición.',
+        hoy: 'Hola {nombre}, te recordamos que HOY {fecha_vto} vence tu cuota {cuota_actual}/{total_cuotas} ({monto}). Por favor envianos el comprobante una vez realizado el pago.',
+        atraso: 'Hola {nombre}, registramos un atraso de {dias} días en tu cuota {cuota_actual}/{total_cuotas} vencida el {fecha_vto} ({monto}). Solicitamos regularizar a la brevedad o enviar comprobante si ya abonaste.',
+        fuerte: 'Hola {nombre}, tu plan registra {cuotas_vencidas} cuota(s) impaga(s) por un total de {monto_atrasado} ({dias} días desde el vencimiento del {fecha_vto}). Solicitamos regularizar en las próximas 48 hs para evitar la caducidad del acuerdo y acciones adicionales.',
+        promesa_incumplida: 'Hola {nombre}, venció la fecha de compromiso acordada sin registrar acreditación de pago sobre tu deuda exigible de {monto_atrasado} ({cuotas_vencidas} cuota/s). Necesitamos confirmación y comprobante hoy mismo para sostener el plan vigente.',
+        consolidado: 'Hola {nombre}, te escribimos por el estado de tus planes activos:\n{detalle_planes}\nTotal exigible a la fecha: {total_adeudado}. Por favor confirmanos fecha de pago o envianos los comprobantes correspondientes.'
+      };
+
+      const MONTH_MAP = {
+        ENE: 1, ENERO: 1,
+        FEB: 2, FEBRERO: 2,
+        MAR: 3, MARZO: 3,
+        ABR: 4, ABRIL: 4,
+        MAY: 5, MAYO: 5,
+        JUN: 6, JUNIO: 6,
+        JUL: 7, JULI: 7, JULIO: 7,
+        AGO: 8, AGOSTO: 8,
+        SEP: 9, SET: 9, SEPTIEMBRE: 9, SETIEMBRE: 9,
+        OCT: 10, OCTUBRE: 10,
+        NOV: 11, NOVIEMBRE: 11,
+        DIC: 12, DICIEMBRE: 12, DICEMBRE: 12
+      };
+
+      const MONTH_NAMES_SHORT = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+      /* ================= STATE ================= */
+      let state = {
+        plans: [],
+        templates: { ...DEFAULT_TEMPLATES },
+        meta: {
+          lastBackupISO: null,
+          changesSinceBackup: 0,
+          compact: false,
+          cooldownDays: 3
+        },
+        refDate: todayISO(),
+        activeTab: 'hoy',
+        search: '',
+        monthFilter: '',
+        sortField: 'default',
+        sortDir: 'asc',
+        backupFileHandle: null,
+        bannerDismissed: false,
+        pendingImport: null,
+        loadedSheets: null,
+        currentSheetName: '',
+        activeMsgContext: null,
+        activePromiseId: null
+      };
+
+      /* ================= PURE INTEGER DATE MATH ================= */
+      function pad2(n) { return String(n).padStart(2, '0'); }
+
+      function todayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      }
+
+      function nowStamp() {
+        const d = new Date();
+        return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+      }
+
+      function parseISO(iso) {
+        if (!iso || typeof iso !== 'string') return null;
+        const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return null;
+        return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
+      }
+
+      function toISO(y, m, d) {
+        return `${String(y).padStart(4, '0')}-${pad2(m)}-${pad2(d)}`;
+      }
+
+      function daysInMonth(y, m) {
+        return new Date(Date.UTC(y, m, 0)).getUTCDate();
+      }
+
+      function addDaysISO(iso, deltaDays) {
+        const p = parseISO(iso);
+        if (!p) return null;
+        const utc = new Date(Date.UTC(p.y, p.m - 1, p.d) + deltaDays * 86400000);
+        return toISO(utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate());
+      }
+
+      function addMonthsISO(iso, offset) {
+        const p = parseISO(iso);
+        if (!p) return null;
+        const totalM = (p.y * 12 + (p.m - 1)) + offset;
+        const y = Math.floor(totalM / 12);
+        const m = (totalM % 12) + 1;
+        const d = Math.min(p.d, daysInMonth(y, m));
+        return toISO(y, m, d);
+      }
+
+      function eomonthISO(iso, offset) {
+        const p = parseISO(iso);
+        if (!p) return null;
+        const totalM = (p.y * 12 + (p.m - 1)) + offset;
+        const y = Math.floor(totalM / 12);
+        const m = (totalM % 12) + 1;
+        return toISO(y, m, daysInMonth(y, m));
+      }
+
+      function fixedDayISO(iso, offset, fixedDay) {
+        const p = parseISO(iso);
+        if (!p) return null;
+        const totalM = (p.y * 12 + (p.m - 1)) + offset;
+        const y = Math.floor(totalM / 12);
+        const m = (totalM % 12) + 1;
+        return toISO(y, m, Math.min(fixedDay, daysInMonth(y, m)));
+      }
+
+      function diffDaysISO(isoA, isoB) {
+        const a = parseISO(isoA);
+        const b = parseISO(isoB);
+        if (!a || !b) return null;
+        const utcA = Date.UTC(a.y, a.m - 1, a.d);
+        const utcB = Date.UTC(b.y, b.m - 1, b.d);
+        return Math.round((utcA - utcB) / 86400000);
+      }
+
+      function fmtDateAR(iso) {
+        const p = parseISO(iso);
+        if (!p) return '—';
+        return `${pad2(p.d)}/${pad2(p.m)}/${p.y}`;
+      }
+
+      function fmtDateShort(iso) {
+        const p = parseISO(iso);
+        if (!p) return '—';
+        return `${pad2(p.d)}/${pad2(p.m)}`;
+      }
+
+      function fmtMoney(n) {
+        const num = Number(n) || 0;
+        return '$ ' + Math.round(num).toLocaleString('es-AR');
+      }
+
+      function cleanDNI(raw) {
+        if (raw === null || raw === undefined) return '';
+        if (typeof raw === 'number' && Number.isFinite(raw)) return String(Math.round(raw));
+        return String(raw).replace(/\D/g, '');
+      }
+
+      function fmtDNI(dni) {
+        const clean = cleanDNI(dni);
+        if (!clean) return 'Sin DNI';
+        return clean.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      }
+
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function uid() {
+        return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      }
+
+      /* ================= PERSISTENCE ================= */
+      function loadStorage() {
+        try {
+          const p = JSON.parse(localStorage.getItem(LS_PLANS) || '[]');
+          if (Array.isArray(p)) state.plans = p.map(normalizePlan);
+          const t = JSON.parse(localStorage.getItem(LS_TEMPLATES) || 'null');
+          if (t && typeof t === 'object') state.templates = { ...DEFAULT_TEMPLATES, ...t };
+          const m = JSON.parse(localStorage.getItem(LS_META) || 'null');
+          if (m && typeof m === 'object') state.meta = { ...state.meta, ...m };
+        } catch (err) {
+          console.error('Error leyendo almacenamiento local:', err);
+        }
+      }
+
+      function saveStorage(trackChange = true) {
+        if (trackChange) state.meta.changesSinceBackup = (state.meta.changesSinceBackup || 0) + 1;
+        try {
+          localStorage.setItem(LS_PLANS, JSON.stringify(state.plans));
+          localStorage.setItem(LS_TEMPLATES, JSON.stringify(state.templates));
+          localStorage.setItem(LS_META, JSON.stringify(state.meta));
+        } catch (err) {
+          showToast('Aviso: espacio local lleno. Descargá un respaldo JSON para no perder cambios.');
+        }
+        updateBackupUI();
+      }
+
+      function normalizePlan(p) {
+        return {
+          id: p.id || uid(),
+          nombre: String(p.nombre || '').trim().replace(/\s+/g, ' '),
+          dni: cleanDNI(p.dni),
+          monto: Math.max(0, Number(p.monto) || 0),
+          cuotasPagadas: Math.max(0, parseInt(p.cuotasPagadas, 10) || 0),
+          totalCuotas: Math.max(1, parseInt(p.totalCuotas, 10) || 1),
+          fechaInicio: parseISO(p.fechaInicio) ? p.fechaInicio : todayISO(),
+          regla: ['Fecha inicio', 'Fin de mes', 'Día 10'].includes(p.regla) ? p.regla : 'Fecha inicio',
+          esDebito: Boolean(p.esDebito),
+          notas: String(p.notas || '').trim(),
+          promesaFecha: parseISO(p.promesaFecha) ? p.promesaFecha : '',
+          promesaNota: String(p.promesaNota || '').trim(),
+          ultimoAviso: parseISO(p.ultimoAviso) ? p.ultimoAviso : '',
+          historial: Array.isArray(p.historial) ? p.historial : []
+        };
+      }
+
+      function addHistory(plan, tipo, detalle) {
+        if (!Array.isArray(plan.historial)) plan.historial = [];
+        plan.historial.unshift({ fecha: nowStamp(), tipo, detalle });
+        if (plan.historial.length > 60) plan.historial.length = 60;
+      }
+
+      /* ================= BUSINESS ENGINE ================= */
+      function dueDateForInstallment(plan, cuotaNum) {
+        const offset = cuotaNum - 1;
+        if (plan.regla === 'Fin de mes') return eomonthISO(plan.fechaInicio, offset);
+        if (plan.regla === 'Día 10') return fixedDayISO(plan.fechaInicio, offset, 10);
+        return addMonthsISO(plan.fechaInicio, offset);
+      }
+
+      function computePlan(plan, refDate, dniCounts) {
+        const restantes = Math.max(0, plan.totalCuotas - plan.cuotasPagadas);
+        const multiCount = plan.dni ? (dniCounts.get(plan.dni) || 1) : 1;
+
+        let proxVto = null;
+        let diasDiff = null;
+        let cuotasVencidas = 0;
+        let montoAtrasado = 0;
+        let riesgoCaducidad = 'none';
+        let status = 'al_dia';
+        let statusLabel = 'Al día';
+        let priority = 5;
+
+        if (plan.cuotasPagadas > plan.totalCuotas) {
+          status = 'inconsistencia';
+          statusLabel = 'Revisar cuotas';
+          priority = 7;
+        } else if (plan.cuotasPagadas === plan.totalCuotas) {
+          status = 'finalizado';
+          statusLabel = 'Finalizado';
+          priority = 8;
+        } else {
+          proxVto = dueDateForInstallment(plan, plan.cuotasPagadas + 1);
+          diasDiff = diffDaysISO(proxVto, refDate);
+
+          for (let k = plan.cuotasPagadas + 1; k <= plan.totalCuotas; k++) {
+            const d = dueDateForInstallment(plan, k);
+            if (diffDaysISO(d, refDate) < 0) cuotasVencidas++;
+            else break;
+          }
+          montoAtrasado = cuotasVencidas * plan.monto;
+
+          if (cuotasVencidas >= 3) riesgoCaducidad = 'alto';
+          else if (cuotasVencidas === 2) riesgoCaducidad = 'medio';
+
+          if (plan.promesaFecha) {
+            const pDiff = diffDaysISO(plan.promesaFecha, refDate);
+            if (pDiff < 0) {
+              status = 'promesa_incumplida';
+              statusLabel = `Promesa incumplida (${Math.abs(pDiff)}d)`;
+              priority = 0;
+            } else {
+              status = 'promesa_vigente';
+              statusLabel = pDiff === 0 ? 'Promesa HOY' : `Promesa ${fmtDateShort(plan.promesaFecha)}`;
+              priority = 4;
+            }
+          } else if (diasDiff < 0) {
+            status = 'vencido';
+            statusLabel = `Vencido (${Math.abs(diasDiff)}d)`;
+            priority = 1;
+          } else if (diasDiff === 0) {
+            status = 'vence_hoy';
+            statusLabel = 'Vence HOY';
+            priority = 2;
+          } else if (diasDiff <= 3) {
+            status = 'proximo';
+            statusLabel = `Vence en ${diasDiff}d`;
+            priority = 3;
+          } else {
+            status = 'al_dia';
+            statusLabel = 'Al día';
+            priority = 5;
+          }
+        }
+
+        const diasDesdeAviso = plan.ultimoAviso ? diffDaysISO(refDate, plan.ultimoAviso) : null;
+        const cooldown = Number(state.meta.cooldownDays ?? 3);
+        const enEsperaAviso = diasDesdeAviso !== null && diasDesdeAviso >= 0 && diasDesdeAviso < cooldown;
+
+        const requiereAccionHoy = (
+          !plan.esDebito &&
+          (status === 'promesa_incumplida' || status === 'vencido' || status === 'vence_hoy' || status === 'proximo') &&
+          !(enEsperaAviso && status !== 'promesa_incumplida' && status !== 'vence_hoy')
+        );
+
+        return {
+          plan,
+          restantes,
+          multiCount,
+          proxVto,
+          proxVtoYM: proxVto ? proxVto.slice(0, 7) : '',
+          diasDiff,
+          cuotasVencidas,
+          montoAtrasado,
+          riesgoCaducidad,
+          status,
+          statusLabel,
+          priority,
+          diasDesdeAviso,
+          enEsperaAviso,
+          requiereAccionHoy
+        };
+      }
+
+      function computeAll() {
+        const dniCounts = new Map();
+        for (const p of state.plans) {
+          if (p.dni && p.cuotasPagadas < p.totalCuotas) {
+            dniCounts.set(p.dni, (dniCounts.get(p.dni) || 0) + 1);
+          }
+        }
+        return state.plans.map(p => computePlan(p, state.refDate, dniCounts));
+      }
+
+      /* ================= PURE-JS RFC-1951 INFLATE (100% OFFLINE) ================= */
+      const LEN_BASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+      const LEN_EXTRA = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+      const DIST_BASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+      const DIST_EXTRA = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+      const CL_ORDER = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+
+      function buildHuffman(lengths) {
+        let maxLen = 0;
+        for (let i = 0; i < lengths.length; i++) if (lengths[i] > maxLen) maxLen = lengths[i];
+        const blCount = new Int32Array(maxLen + 1);
+        for (let i = 0; i < lengths.length; i++) if (lengths[i] > 0) blCount[lengths[i]]++;
+        const nextCode = new Int32Array(maxLen + 1);
+        let code = 0;
+        for (let bits = 1; bits <= maxLen; bits++) {
+          code = (code + blCount[bits - 1]) << 1;
+          nextCode[bits] = code;
+        }
+        const table = new Map();
+        for (let sym = 0; sym < lengths.length; sym++) {
+          const l = lengths[sym];
+          if (l > 0) {
+            table.set((l << 16) | nextCode[l], sym);
+            nextCode[l]++;
+          }
+        }
+        return { maxLen, table };
+      }
+
+      const FIXED_LIT_HUFF = (function () {
+        const a = new Uint8Array(288);
+        a.fill(8, 0, 144); a.fill(9, 144, 256); a.fill(7, 256, 280); a.fill(8, 280, 288);
+        return buildHuffman(a);
+      })();
+      const FIXED_DIST_HUFF = (function () {
+        const a = new Uint8Array(32); a.fill(5);
+        return buildHuffman(a);
+      })();
+
+      function inflateRawJS(data) {
+        let bitPos = 0;
+        const len = data.length;
+
+        function readBits(n) {
+          let val = 0;
+          for (let i = 0; i < n; i++) {
+            const bi = bitPos >> 3;
+            if (bi >= len) return val;
+            val |= ((data[bi] >> (bitPos & 7)) & 1) << i;
+            bitPos++;
+          }
+          return val;
+        }
+
+        function decodeSym(huff) {
+          let code = 0;
+          for (let l = 1; l <= huff.maxLen; l++) {
+            code = (code << 1) | readBits(1);
+            const sym = huff.table.get((l << 16) | code);
+            if (sym !== undefined) return sym;
+          }
+          throw new Error('Código Huffman inválido en flujo DEFLATE.');
+        }
+
+        const out = [];
+        let bfinal = 0;
+        while (!bfinal) {
+          bfinal = readBits(1);
+          const btype = readBits(2);
+          if (btype === 0) {
+            bitPos = (bitPos + 7) & ~7;
+            const bi = bitPos >> 3;
+            const blen = data[bi] | (data[bi + 1] << 8);
+            bitPos += 32;
+            const start = bitPos >> 3;
+            for (let i = 0; i < blen; i++) out.push(data[start + i]);
+            bitPos += blen * 8;
+          } else if (btype === 1 || btype === 2) {
+            let litHuff, distHuff;
+            if (btype === 1) {
+              litHuff = FIXED_LIT_HUFF;
+              distHuff = FIXED_DIST_HUFF;
+            } else {
+              const hlit = readBits(5) + 257;
+              const hdist = readBits(5) + 1;
+              const hclen = readBits(4) + 4;
+              const clLens = new Uint8Array(19);
+              for (let i = 0; i < hclen; i++) clLens[CL_ORDER[i]] = readBits(3);
+              const clHuff = buildHuffman(clLens);
+              const total = hlit + hdist;
+              const lens = new Uint8Array(total);
+              let idx = 0;
+              while (idx < total) {
+                const sym = decodeSym(clHuff);
+                if (sym < 16) {
+                  lens[idx++] = sym;
+                } else if (sym === 16) {
+                  const rep = readBits(2) + 3;
+                  const prev = lens[idx - 1];
+                  for (let k = 0; k < rep && idx < total; k++) lens[idx++] = prev;
+                } else if (sym === 17) {
+                  const rep = readBits(3) + 3;
+                  for (let k = 0; k < rep && idx < total; k++) lens[idx++] = 0;
+                } else if (sym === 18) {
+                  const rep = readBits(7) + 11;
+                  for (let k = 0; k < rep && idx < total; k++) lens[idx++] = 0;
+                }
+              }
+              litHuff = buildHuffman(lens.subarray(0, hlit));
+              distHuff = buildHuffman(lens.subarray(hlit, total));
+            }
+            while (true) {
+              const sym = decodeSym(litHuff);
+              if (sym < 256) {
+                out.push(sym);
+              } else if (sym === 256) {
+                break;
+              } else {
+                const li = sym - 257;
+                const matchLen = LEN_BASE[li] + readBits(LEN_EXTRA[li]);
+                const di = decodeSym(distHuff);
+                const dist = DIST_BASE[di] + readBits(DIST_EXTRA[di]);
+                for (let k = 0; k < matchLen; k++) {
+                  out.push(out[out.length - dist]);
+                }
+              }
+            }
+          } else {
+            throw new Error('Tipo de bloque DEFLATE inválido.');
+          }
+        }
+        return new Uint8Array(out);
+      }
+
+      /* ================= NATIVE ZERO-CDN ZIP / XLSX / HTML / XML / CSV PARSERS ================= */
+      function normalizeZipPath(p) {
+        let s = String(p || '').replace(/\\/g, '/').replace(/^\/+/, '');
+        const parts = [];
+        for (const seg of s.split('/')) {
+          if (!seg || seg === '.') continue;
+          if (seg === '..') parts.pop();
+          else parts.push(seg);
+        }
+        return parts.join('/');
+      }
+
+      async function unzipEntries(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        const view = new DataView(arrayBuffer);
+        const len = bytes.length;
+        if (len < 22 || view.getUint32(0, true) !== 0x04034b50) {
+          throw new Error('El archivo no tiene estructura ZIP/XLSX válida.');
+        }
+
+        let eocd = -1;
+        const minPos = Math.max(0, len - 65557);
+        for (let i = len - 22; i >= minPos; i--) {
+          if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+        }
+        if (eocd < 0) throw new Error('Archivo .xlsx incompleto o dañado.');
+
+        const cdEntries = view.getUint16(eocd + 10, true);
+        let pos = view.getUint32(eocd + 16, true);
+        const dec = new TextDecoder('utf-8');
+        const entries = new Map();
+
+        for (let i = 0; i < cdEntries; i++) {
+          if (pos + 46 > len || view.getUint32(pos, true) !== 0x02014b50) break;
+          const method = view.getUint16(pos + 10, true);
+          let compSize = view.getUint32(pos + 20, true);
+          let uncompSize = view.getUint32(pos + 24, true);
+          const nameLen = view.getUint16(pos + 28, true);
+          const extraLen = view.getUint16(pos + 30, true);
+          const commentLen = view.getUint16(pos + 32, true);
+          let localOffset = view.getUint32(pos + 42, true);
+
+          const name = normalizeZipPath(dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen)));
+
+          if (compSize === 0xFFFFFFFF || uncompSize === 0xFFFFFFFF || localOffset === 0xFFFFFFFF) {
+            let exPos = pos + 46 + nameLen;
+            const exEnd = exPos + extraLen;
+            while (exPos + 4 <= exEnd) {
+              const headerId = view.getUint16(exPos, true);
+              const dataSize = view.getUint16(exPos + 2, true);
+              exPos += 4;
+              if (headerId === 0x0001) {
+                let p64 = exPos;
+                if (uncompSize === 0xFFFFFFFF && p64 + 8 <= exPos + dataSize) {
+                  uncompSize = Number(view.getBigUint64(p64, true)); p64 += 8;
+                }
+                if (compSize === 0xFFFFFFFF && p64 + 8 <= exPos + dataSize) {
+                  compSize = Number(view.getBigUint64(p64, true)); p64 += 8;
+                }
+                if (localOffset === 0xFFFFFFFF && p64 + 8 <= exPos + dataSize) {
+                  localOffset = Number(view.getBigUint64(p64, true)); p64 += 8;
+                }
+                break;
+              }
+              exPos += dataSize;
+            }
+          }
+
+          pos += 46 + nameLen + extraLen + commentLen;
+          entries.set(name, { method, compSize, localOffset });
+        }
+
+        async function readEntryBytes(path) {
+          const cleanPath = normalizeZipPath(path);
+          let meta = entries.get(cleanPath);
+          if (!meta) {
+            const lower = cleanPath.toLowerCase();
+            for (const [k, v] of entries.entries()) {
+              if (k.toLowerCase() === lower) { meta = v; break; }
+            }
+          }
+          if (!meta) return null;
+
+          const lh = meta.localOffset;
+          if (lh + 30 > len || view.getUint32(lh, true) !== 0x04034b50) {
+            throw new Error('Cabecera local ZIP inválida para ' + cleanPath);
+          }
+          const lhNameLen = view.getUint16(lh + 26, true);
+          const lhExtraLen = view.getUint16(lh + 28, true);
+          const dataStart = lh + 30 + lhNameLen + lhExtraLen;
+          if (meta.compSize === 0) return new Uint8Array(0);
+          const slice = bytes.subarray(dataStart, Math.min(len, dataStart + meta.compSize));
+
+          if (meta.method === 0) return slice;
+          if (meta.method === 8) {
+            if (typeof DecompressionStream !== 'undefined') {
+              try {
+                const ds = new DecompressionStream('deflate-raw');
+                const ab = await new Response(new Blob([slice]).stream().pipeThrough(ds)).arrayBuffer();
+                return new Uint8Array(ab);
+              } catch {
+                return inflateRawJS(slice);
+              }
+            }
+            return inflateRawJS(slice);
+          }
+          throw new Error('Método de compresión ZIP no soportado: ' + meta.method);
+        }
+
+        async function readEntryText(path) {
+          const b = await readEntryBytes(path);
+          return b ? dec.decode(b) : null;
+        }
+
+        return { entries, readEntryText };
+      }
+
+      function colLettersToIndex(letters) {
+        let idx = 0;
+        for (let i = 0; i < letters.length; i++) idx = idx * 26 + (letters.charCodeAt(i) - 64);
+        return idx - 1;
+      }
+
+      function xmlByLocal(node, localName) {
+        const res = [];
+        const all = node.getElementsByTagName('*');
+        for (let i = 0; i < all.length; i++) {
+          if (all[i].localName === localName) res.push(all[i]);
+        }
+        return res;
+      }
+
+      function extractSharedStringText(si) {
+        let out = '';
+        for (let i = 0; i < si.childNodes.length; i++) {
+          const ch = si.childNodes[i];
+          if (ch.nodeType !== 1) continue;
+          if (ch.localName === 't') out += ch.textContent || '';
+          else if (ch.localName === 'r') {
+            for (const t of xmlByLocal(ch, 't')) out += t.textContent || '';
+          }
+        }
+        return out;
+      }
+
+      async function readXLSXNative(arrayBuffer) {
+        const zip = await unzipEntries(arrayBuffer);
+        const parser = new DOMParser();
+
+        const wbXmlText = await zip.readEntryText('xl/workbook.xml');
+        if (!wbXmlText) throw new Error('No se encontró xl/workbook.xml dentro del archivo.');
+        const wbDoc = parser.parseFromString(wbXmlText, 'application/xml');
+
+        const wbPr = xmlByLocal(wbDoc, 'workbookPr')[0];
+        const date1904 = wbPr ? (wbPr.getAttribute('date1904') === '1' || wbPr.getAttribute('date1904') === 'true') : false;
+
+        const relsText = await zip.readEntryText('xl/_rels/workbook.xml.rels');
+        const relMap = new Map();
+        if (relsText) {
+          const relDoc = parser.parseFromString(relsText, 'application/xml');
+          for (const rel of xmlByLocal(relDoc, 'Relationship')) {
+            const id = rel.getAttribute('Id');
+            const target = rel.getAttribute('Target');
+            if (id && target) {
+              const cleanT = target.replace(/\\/g, '/');
+              const fullTarget = cleanT.startsWith('/')
+                ? normalizeZipPath(cleanT)
+                : normalizeZipPath('xl/' + cleanT);
+              relMap.set(id, fullTarget);
+            }
+          }
+        }
+
+        const sharedStrings = [];
+        const ssText = await zip.readEntryText('xl/sharedStrings.xml');
+        if (ssText) {
+          const ssDoc = parser.parseFromString(ssText, 'application/xml');
+          for (const si of xmlByLocal(ssDoc, 'si')) {
+            sharedStrings.push(extractSharedStringText(si));
+          }
+        }
+
+        const sheetEls = xmlByLocal(wbDoc, 'sheet');
+        const sheetNames = [];
+        const sheets = {};
+
+        for (let sIdx = 0; sIdx < sheetEls.length; sIdx++) {
+          const el = sheetEls[sIdx];
+          const name = el.getAttribute('name') || `Hoja ${sIdx + 1}`;
+          const rId = el.getAttribute('r:id')
+            || el.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id')
+            || el.getAttribute('id');
+          const targetPath = (rId && relMap.get(rId)) || `xl/worksheets/sheet${sIdx + 1}.xml`;
+          const shText = await zip.readEntryText(targetPath);
+          if (!shText) continue;
+
+          const shDoc = parser.parseFromString(shText, 'application/xml');
+          const rowEls = xmlByLocal(shDoc, 'row');
+          const rows = [];
+
+          for (const rowEl of rowEls) {
+            const cells = xmlByLocal(rowEl, 'c');
+            if (cells.length === 0) continue;
+            const rowArr = [];
+            let fallbackCol = 0;
+
+            for (const cEl of cells) {
+              const ref = cEl.getAttribute('r') || '';
+              const colMatch = ref.match(/^([A-Z]+)\d+$/i);
+              const colIdx = colMatch ? colLettersToIndex(colMatch[1].toUpperCase()) : fallbackCol;
+              fallbackCol = colIdx + 1;
+
+              const t = cEl.getAttribute('t') || '';
+              let val = '';
+
+              if (t === 'inlineStr') {
+                const ts = xmlByLocal(cEl, 't');
+                val = ts.map(x => x.textContent || '').join('');
+              } else {
+                const vEl = xmlByLocal(cEl, 'v')[0];
+                if (vEl) {
+                  const rawV = vEl.textContent || '';
+                  if (t === 's') val = sharedStrings[Number(rawV)] ?? '';
+                  else if (t === 'str' || t === 'd') val = rawV;
+                  else if (t === 'b') val = rawV === '1' ? 'TRUE' : 'FALSE';
+                  else if (t === 'e') val = '';
+                  else {
+                    const num = Number(rawV);
+                    val = Number.isFinite(num) && rawV.trim() !== '' ? num : rawV;
+                  }
+                }
+              }
+              rowArr[colIdx] = val;
+            }
+
+            for (let k = 0; k < rowArr.length; k++) if (rowArr[k] === undefined) rowArr[k] = '';
+            if (rowArr.some(v => v !== '' && v !== null && v !== undefined)) rows.push(rowArr);
+          }
+
+          sheetNames.push(name);
+          sheets[name] = { rows, date1904 };
+        }
+
+        if (sheetNames.length === 0) throw new Error('El archivo .xlsx no contiene hojas legibles.');
+        return { sheetNames, sheets, formatLabel: 'Excel (.xlsx) nativo' };
+      }
+
+      function decodeTextAuto(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        let text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+        if (text.includes('\uFFFD')) {
+          try { text = new TextDecoder('windows-1252').decode(bytes); } catch {}
+        }
+        return text.replace(/^\uFEFF/, '');
+      }
+
+      function readHTMLTableNative(text, fileName) {
+        const doc = new DOMParser().parseFromString(text, 'text/html');
+        const tables = Array.from(doc.querySelectorAll('table'));
+        if (tables.length === 0) throw new Error('Archivo HTML sin tablas legibles.');
+        const sheetNames = [];
+        const sheets = {};
+        tables.forEach((tbl, idx) => {
+          const rows = Array.from(tbl.querySelectorAll('tr')).map(tr =>
+            Array.from(tr.querySelectorAll('th,td')).map(td => (td.textContent || '').trim())
+          ).filter(r => r.some(v => v !== ''));
+          if (rows.length > 0) {
+            const name = tables.length === 1 ? (fileName || 'Tabla') : `Tabla ${idx + 1}`;
+            sheetNames.push(name);
+            sheets[name] = { rows, date1904: false };
+          }
+        });
+        if (sheetNames.length === 0) throw new Error('La tabla HTML está vacía.');
+        return { sheetNames, sheets, formatLabel: 'Excel HTML (.xls)' };
+      }
+
+      function readSpreadsheetML2003(text) {
+        const doc = new DOMParser().parseFromString(text, 'application/xml');
+        const wsEls = xmlByLocal(doc, 'Worksheet');
+        if (wsEls.length === 0) throw new Error('XML sin hojas Worksheet válidas.');
+        const sheetNames = [];
+        const sheets = {};
+        wsEls.forEach((ws, idx) => {
+          const name = ws.getAttribute('ss:Name') || ws.getAttribute('Name') || `Hoja ${idx + 1}`;
+          const rows = [];
+          for (const rowEl of xmlByLocal(ws, 'Row')) {
+            const arr = [];
+            let colIdx = 0;
+            for (const cEl of xmlByLocal(rowEl, 'Cell')) {
+              const explicit = cEl.getAttribute('ss:Index') || cEl.getAttribute('Index');
+              if (explicit) colIdx = Math.max(0, Number(explicit) - 1);
+              const dEl = xmlByLocal(cEl, 'Data')[0];
+              arr[colIdx] = dEl ? (dEl.textContent || '').trim() : '';
+              colIdx++;
+            }
+            for (let k = 0; k < arr.length; k++) if (arr[k] === undefined) arr[k] = '';
+            if (arr.some(v => v !== '')) rows.push(arr);
+          }
+          sheetNames.push(name);
+          sheets[name] = { rows, date1904: false };
+        });
+        return { sheetNames, sheets, formatLabel: 'Excel XML 2003' };
+      }
+
+      function readDelimitedText(text, fileName, forceDelim = null) {
+        const cleanText = String(text || '').replace(/^\uFEFF/, '');
+        const sampleLines = cleanText.split(/\r?\n/).filter(l => l.trim()).slice(0, 8);
+        let delim = forceDelim;
+        if (!delim) {
+          const countChar = (ch) => sampleLines.reduce((s, l) => s + (l.split(ch).length - 1), 0);
+          const tabs = countChar('\t');
+          const semis = countChar(';');
+          const commas = countChar(',');
+          if (tabs >= semis && tabs >= commas && tabs > 0) delim = '\t';
+          else if (semis >= commas && semis > 0) delim = ';';
+          else delim = ',';
+        }
+
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < cleanText.length; i++) {
+          const ch = cleanText[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (cleanText[i + 1] === '"') { field += '"'; i++; }
+              else inQuotes = false;
+            } else field += ch;
+          } else {
+            if (ch === '"' && field === '') inQuotes = true;
+            else if (ch === delim) { row.push(field.trim()); field = ''; }
+            else if (ch === '\r') {
+              if (cleanText[i + 1] === '\n') i++;
+              row.push(field.trim()); rows.push(row); row = []; field = '';
+            } else if (ch === '\n') {
+              row.push(field.trim()); rows.push(row); row = []; field = '';
+            } else field += ch;
+          }
+        }
+        if (field.length > 0 || row.length > 0) { row.push(field.trim()); rows.push(row); }
+
+        const filteredRows = rows.filter(r => r.some(v => v !== ''));
+        const name = fileName || 'Datos';
+        return { sheetNames: [name], sheets: { [name]: { rows: filteredRows, date1904: false } }, formatLabel: delim === '\t' ? 'Texto tabulado (Excel)' : `CSV (${delim})` };
+      }
+
+      function loadScriptWithTimeout(url, timeoutMs = 5000) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (settled) return; settled = true; s.remove(); reject(new Error('Timeout'));
+          }, timeoutMs);
+          s.src = url;
+          s.async = true;
+          s.onload = () => {
+            if (settled) return; settled = true; clearTimeout(timer);
+            window.XLSX ? resolve(window.XLSX) : reject(new Error('No cargó'));
+          };
+          s.onerror = () => {
+            if (settled) return; settled = true; clearTimeout(timer); s.remove(); reject(new Error('Red'));
+          };
+          document.head.appendChild(s);
+        });
+      }
+
+      async function ensureXLSXForLegacyXLS() {
+        if (window.XLSX) return window.XLSX;
+        const urls = [
+          'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
+        ];
+        for (const u of urls) {
+          try { return await loadScriptWithTimeout(u, 5000); } catch {}
+        }
+        throw new Error('Este archivo es un .xls binario antiguo (97-2003) o protegido con contraseña y no hay acceso al módulo externo. Guardalo en Excel como ".xlsx" o usá la pestaña "Pegar directo desde Excel".');
+      }
+
+      /* ================= ROBUST ROW & HEADER PARSER ================= */
+      function normHeader(v) {
+        return String(v ?? '')
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+      }
+
+      function isMonthHeader(v) {
+        const h = normHeader(v);
+        if (!h) return false;
+        return MONTH_MAP[h.split(' ')[0]] !== undefined;
+      }
+
+      function detectBlockMonthYear(text) {
+        const t = normHeader(text);
+        if (!t) return null;
+        let month = null;
+        for (const [k, v] of Object.entries(MONTH_MAP)) {
+          if (new RegExp(`\\b${k}\\b`).test(t)) { month = v; break; }
+        }
+        const ym = t.match(/\b(20\d{2})\b/);
+        const year = ym ? Number(ym[1]) : null;
+        return month ? { month, year } : null;
+      }
+
+      function detectSheetDateOrder(rows) {
+        let mdyVotes = 0, dmyVotes = 0;
+        for (const row of rows) {
+          for (const cell of row) {
+            if (typeof cell !== 'string') continue;
+            const m = cell.trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:\s|$)/);
+            if (!m) continue;
+            const a = Number(m[1]), b = Number(m[2]);
+            if (a > 12 && b <= 12) dmyVotes++;
+            else if (b > 12 && a <= 12) mdyVotes++;
+          }
+        }
+        return mdyVotes > dmyVotes ? 'mdy' : 'dmy';
+      }
+
+      function parseExcelDate(raw, sheetOrder, blockHint, date1904 = false) {
+        if (raw === null || raw === undefined || raw === '') return null;
+
+        if (typeof raw === 'number' && Number.isFinite(raw) && raw > 20000 && raw < 90000) {
+          const base = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30);
+          const utc = new Date(base + Math.floor(raw) * 86400000);
+          return toISO(utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate());
+        }
+
+        if (raw instanceof Date && !isNaN(raw.getTime())) {
+          return toISO(raw.getUTCFullYear(), raw.getUTCMonth() + 1, raw.getUTCDate());
+        }
+
+        const str = String(raw).trim();
+        const isoMatch = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:[T\s]|$)/);
+        if (isoMatch) return toISO(Number(isoMatch[1]), Number(isoMatch[2]), Number(isoMatch[3]));
+
+        const m = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:\s|$)/);
+        if (!m) return null;
+        const a = Number(m[1]), b = Number(m[2]);
+        let y = Number(m[3]);
+        if (y < 100) y += 2000;
+
+        let month, day;
+        if (a > 12 && b <= 12) { day = a; month = b; }
+        else if (b > 12 && a <= 12) { month = a; day = b; }
+        else if (blockHint && blockHint.month) {
+          if (a === blockHint.month && b !== blockHint.month) { month = a; day = b; }
+          else if (b === blockHint.month && a !== blockHint.month) { day = a; month = b; }
+          else if (sheetOrder === 'mdy') { month = a; day = b; }
+          else { day = a; month = b; }
+        } else if (sheetOrder === 'mdy') { month = a; day = b; }
+        else { day = a; month = b; }
+
+        if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+        return toISO(y, month, Math.min(day, daysInMonth(y, month)));
+      }
+
+      function parseMoneyCell(raw) {
+        if (typeof raw === 'number' && Number.isFinite(raw)) return Math.max(0, Math.round(raw));
+        const s = String(raw ?? '').replace(/[^0-9.,-]/g, '').trim();
+        if (!s) return 0;
+        const hasComma = s.includes(',');
+        const hasDot = s.includes('.');
+        let normalized = s;
+        if (hasComma && hasDot) {
+          normalized = (s.lastIndexOf(',') > s.lastIndexOf('.'))
+            ? s.replace(/\./g, '').replace(',', '.')
+            : s.replace(/,/g, '');
+        } else if (hasComma) {
+          const parts = s.split(',');
+          normalized = (parts[parts.length - 1].length === 3) ? s.replace(/,/g, '') : s.replace(',', '.');
+        } else if (hasDot) {
+          const parts = s.split('.');
+          normalized = (parts[parts.length - 1].length === 3) ? s.replace(/\./g, '') : s;
+        }
+        return Math.max(0, Math.round(Number(normalized) || 0));
+      }
+
+      function mapHeaderRow(row) {
+        const map = { skipCols: new Set(), monthCols: new Set() };
+        row.forEach((cell, idx) => {
+          const h = normHeader(cell);
+          if (!h) return;
+
+          if (
+            h === 'RESTANTES' || h === 'ESTADO' || h.includes('PROXIMO VTO') ||
+            h.includes('CUOTAS VENCIDAS') || h.includes('MONTO ATRASADO') ||
+            h.includes('ULTIMO AVISO')
+          ) {
+            if (h.includes('ULTIMO AVISO')) map.ultimoAviso = idx;
+            map.skipCols.add(idx);
+            return;
+          }
+
+          if (isMonthHeader(cell)) {
+            map.monthCols.add(idx);
+            return;
+          }
+
+          if ((h === 'NOMBRE' || h.includes('CLIENTE') || h.includes('APELLIDO') || h.includes('TITULAR') || h.includes('DEUDOR')) && map.nombre === undefined) map.nombre = idx;
+          else if ((h === 'DNI' || h.includes('DOCUMENTO') || h.includes('CUIT')) && map.dni === undefined) map.dni = idx;
+          else if ((h.includes('MONTO') || h.includes('IMPORTE') || h === 'CUOTA' || h === 'VALOR CUOTA') && map.monto === undefined) map.monto = idx;
+          else if ((h.includes('PAGAD') || h.includes('PAGAS') || h === 'C PAGADAS' || h === 'PAGOS') && map.pagadas === undefined) map.pagadas = idx;
+          else if ((h.includes('T CUOTAS') || h.includes('TOTAL CUOTA') || h.includes('CUOTAS TOTAL') || h.includes('CANT CUOTA') || h === 'CUOTAS' || h === 'TOTAL') && map.total === undefined) map.total = idx;
+          else if ((h.includes('INICIO') || h === 'FECHA' || h.includes('FECHA VTO') || h.includes('VENCIMIENTO')) && map.inicio === undefined) map.inicio = idx;
+          else if (h.includes('REGLA') && map.regla === undefined) { map.regla = idx; map.skipCols.add(idx); }
+          else if (h.includes('DEBIT') && map.debito === undefined) { map.debito = idx; map.skipCols.add(idx); }
+          else if ((h.includes('OBSERV') || h.includes('NOTA')) && map.notas === undefined) { map.notas = idx; map.skipCols.add(idx); }
+          else if (h.includes('PROMESA') && map.promesa === undefined) { map.promesa = idx; map.skipCols.add(idx); }
+        });
+
+        const isHeader = (map.nombre !== undefined && (map.dni !== undefined || map.inicio !== undefined || map.monto !== undefined));
+        if (!isHeader) return null;
+
+        const coreIndices = [map.nombre, map.dni, map.monto, map.pagadas, map.total, map.inicio].filter(x => x !== undefined);
+        map.gridStart = Math.max(...coreIndices) + 1;
+        return map;
+      }
+
+      function parseSheetRows(rows, date1904 = false, forcedMap = null) {
+        const sheetOrder = detectSheetDateOrder(rows);
+        let currentMap = forcedMap;
+        let blockHint = null;
+        const parsed = [];
+        const stats = {
+          total: 0, validDNI: 0, validDate: 0, correctedByX: 0,
+          specialRules: 0, debitos: 0, inconsistencias: 0
+        };
+
+        for (let r = 0; r < rows.length; r++) {
+          const row = rows[r] || [];
+          const nonEmpty = row.filter(c => c !== null && c !== undefined && String(c).trim() !== '');
+          if (nonEmpty.length === 0) continue;
+
+          const joinedRow = nonEmpty.slice(0, 4).map(c => String(c)).join(' ');
+          if (!forcedMap && (normHeader(joinedRow).includes('PLANES INICIADOS') || (nonEmpty.length === 1 && detectBlockMonthYear(joinedRow)))) {
+            const hint = detectBlockMonthYear(joinedRow);
+            if (hint) blockHint = hint;
+            continue;
+          }
+
+          if (!forcedMap) {
+            const hMap = mapHeaderRow(row);
+            if (hMap) { currentMap = hMap; continue; }
+          } else if (r === 0) {
+            const possibleDate = forcedMap.inicio !== undefined ? parseExcelDate(row[forcedMap.inicio], sheetOrder, null, date1904) : null;
+            if (!possibleDate && forcedMap.monto !== undefined && parseMoneyCell(row[forcedMap.monto]) === 0) continue;
+          }
+
+          if (!currentMap) continue;
+
+          const nombreRaw = currentMap.nombre !== undefined ? String(row[currentMap.nombre] ?? '').trim().replace(/\s+/g, ' ') : '';
+          if (!nombreRaw || normHeader(nombreRaw) === 'NOMBRE' || normHeader(nombreRaw).includes('PLANES INICIADOS')) continue;
+
+          const dni = currentMap.dni !== undefined ? cleanDNI(row[currentMap.dni]) : '';
+          const monto = currentMap.monto !== undefined ? parseMoneyCell(row[currentMap.monto]) : 0;
+          const pagadasOrig = currentMap.pagadas !== undefined ? (parseInt(String(row[currentMap.pagadas] ?? '').replace(/\D/g, ''), 10) || 0) : 0;
+          const totalCuotas = currentMap.total !== undefined ? (parseInt(String(row[currentMap.total] ?? '').replace(/\D/g, ''), 10) || 0) : 0;
+          const fechaInicio = currentMap.inicio !== undefined ? parseExcelDate(row[currentMap.inicio], sheetOrder, blockHint, date1904) : null;
+
+          if (!dni && !fechaInicio && totalCuotas === 0 && monto === 0) continue;
+
+          let xCount = 0;
+          const noteParts = [];
+          if (currentMap.notas !== undefined && row[currentMap.notas]) {
+            const nVal = String(row[currentMap.notas]).trim();
+            if (nVal && nVal !== '—') noteParts.push(nVal);
+          }
+
+          const hasMonthGrid = currentMap.monthCols && currentMap.monthCols.size > 0;
+          const skipCols = currentMap.skipCols || new Set();
+          for (let c = currentMap.gridStart; c < row.length; c++) {
+            if (skipCols.has(c)) continue;
+            if (!hasMonthGrid && currentMap.notas !== undefined) continue;
+            const val = String(row[c] ?? '').trim();
+            if (!val || val === ',' || val === '","') continue;
+            if (/^x$/i.test(val)) xCount++;
+            else noteParts.push(val);
+          }
+
+          const cuotasPagadas = xCount > 0 ? xCount : pagadasOrig;
+          if (xCount > 0 && xCount !== pagadasOrig) stats.correctedByX++;
+
+          const notas = [...new Set(noteParts)].join(' | ');
+          const notasNorm = normHeader(notas);
+
+          let regla = 'Fecha inicio';
+          if (currentMap.regla !== undefined && row[currentMap.regla]) {
+            const rv = normHeader(row[currentMap.regla]);
+            if (rv.includes('FIN')) regla = 'Fin de mes';
+            else if (rv.includes('10')) regla = 'Día 10';
+          } else {
+            if (notasNorm.includes('FIN DE MES') || notasNorm.includes('ULTIMO DIA')) regla = 'Fin de mes';
+            else if (notasNorm.includes('DIAS 10') || notasNorm.includes('DIA 10')) regla = 'Día 10';
+          }
+          if (regla !== 'Fecha inicio') stats.specialRules++;
+
+          let esDebito = notasNorm.includes('DEBITO');
+          if (currentMap.debito !== undefined && row[currentMap.debito]) {
+            const dv = normHeader(row[currentMap.debito]);
+            if (dv === 'SI' || dv === 'TRUE' || dv === 'X' || dv.includes('DEBIT')) esDebito = true;
+          }
+          if (esDebito) stats.debitos++;
+
+          const promesaFecha = currentMap.promesa !== undefined ? (parseExcelDate(row[currentMap.promesa], sheetOrder, null, date1904) || '') : '';
+          const ultimoAviso = currentMap.ultimoAviso !== undefined ? (parseExcelDate(row[currentMap.ultimoAviso], sheetOrder, null, date1904) || '') : '';
+
+          const plan = normalizePlan({
+            nombre: nombreRaw,
+            dni,
+            monto,
+            cuotasPagadas,
+            totalCuotas: Math.max(1, totalCuotas),
+            fechaInicio: fechaInicio || todayISO(),
+            regla,
+            esDebito,
+            notas,
+            promesaFecha,
+            ultimoAviso,
+            historial: [{
+              fecha: nowStamp(),
+              tipo: 'Importación',
+              detalle: xCount > 0 && xCount !== pagadasOrig
+                ? `Importado (C. pagadas corregidas de ${pagadasOrig} a ${xCount} según marcas X).`
+                : 'Importado desde planilla.'
+            }]
+          });
+
+          stats.total++;
+          if (dni) stats.validDNI++;
+          if (fechaInicio) stats.validDate++;
+          if (plan.cuotasPagadas > plan.totalCuotas) stats.inconsistencias++;
+
+          parsed.push(plan);
+        }
+
+        return { parsed, stats };
+      }
+
+      /* ================= RENDERING ================= */
+      function renderAll() {
+        const computed = computeAll();
+        populateMonthFilter(computed);
+        renderKPIs(computed);
+        renderTabs(computed);
+        renderTable(computed);
+        renderFooter(computed);
+        updateBackupUI();
+      }
+
+      function populateMonthFilter(computed) {
+        const sel = document.getElementById('monthFilter');
+        const current = state.monthFilter;
+        const months = [...new Set(computed.map(c => c.proxVtoYM).filter(Boolean))].sort();
+        let html = '<option value="">Todos los meses de vto.</option>';
+        for (const ym of months) {
+          const [y, m] = ym.split('-');
+          html += `<option value="${ym}" ${ym === current ? 'selected' : ''}>Vto. ${MONTH_NAMES_SHORT[Number(m) - 1]} ${y}</option>`;
+        }
+        sel.innerHTML = html;
+      }
+
+      function renderKPIs(computed) {
+        const hoyList = computed.filter(c => c.requiereAccionHoy);
+        const brokenList = computed.filter(c => c.status === 'promesa_incumplida');
+        const overdueList = computed.filter(c => c.status === 'vencido' || c.status === 'promesa_incumplida');
+        const caducidadList = computed.filter(c => c.riesgoCaducidad !== 'none');
+        const soonList = computed.filter(c => c.status === 'vence_hoy' || c.status === 'proximo');
+        const promiseList = computed.filter(c => c.status === 'promesa_vigente');
+
+        const deudaTotal = overdueList.reduce((acc, c) => acc + c.montoAtrasado, 0);
+        const cuotasTotalAtrasadas = overdueList.reduce((acc, c) => acc + c.cuotasVencidas, 0);
+        const montoHoy = hoyList.reduce((acc, c) => acc + (c.montoAtrasado || c.plan.monto), 0);
+
+        const cards = [
+          { tab: 'hoy', label: 'Para gestionar hoy', value: hoyList.length, sub: `${fmtMoney(montoHoy)} a gestionar`, dot: '#1E3A8A' },
+          { tab: 'promesas', label: 'Promesas', value: brokenList.length + promiseList.length, sub: brokenList.length > 0 ? `${brokenList.length} incumplida(s) · ${promiseList.length} vigente(s)` : `${promiseList.length} vigente(s)`, dot: brokenList.length > 0 ? '#B91C1C' : '#6D28D9' },
+          { tab: 'vencidos', label: 'Planes vencidos', value: overdueList.length, sub: `${cuotasTotalAtrasadas} cuotas · ${fmtMoney(deudaTotal)}`, dot: '#B91C1C' },
+          { tab: 'caducidad', label: 'Riesgo caducidad', value: caducidadList.length, sub: '2 o más cuotas impagas', dot: '#C2410C' },
+          { tab: 'proximos', label: 'Hoy y próx. 3 días', value: soonList.length, sub: 'Avisos preventivos', dot: '#A16207' },
+          { tab: 'todos', label: 'Cartera total', value: computed.length, sub: `${computed.filter(c => c.status === 'finalizado').length} finalizados`, dot: '#15803D' }
+        ];
+
+        document.getElementById('kpiGrid').innerHTML = cards.map(c => `
+          <button type="button" class="kpi-card ${state.activeTab === c.tab ? 'active' : ''}" data-tab="${c.tab}">
+            <div class="kpi-label"><span>${esc(c.label)}</span><span class="kpi-dot" style="background:${c.dot};"></span></div>
+            <div class="kpi-value">${c.value}</div>
+            <div class="kpi-sub">${esc(c.sub)}</div>
+          </button>
+        `).join('');
+      }
+
+      function renderTabs(computed) {
+        const tabs = [
+          { id: 'hoy', label: 'Para gestionar hoy', count: computed.filter(c => c.requiereAccionHoy).length },
+          { id: 'todos', label: 'Todos', count: computed.length },
+          { id: 'vencidos', label: 'Vencidos', count: computed.filter(c => c.status === 'vencido' || c.status === 'promesa_incumplida').length },
+          { id: 'promesas', label: 'Promesas', count: computed.filter(c => c.status === 'promesa_incumplida' || c.status === 'promesa_vigente').length },
+          { id: 'caducidad', label: 'Riesgo caducidad', count: computed.filter(c => c.riesgoCaducidad !== 'none').length },
+          { id: 'proximos', label: 'Hoy / ≤3d', count: computed.filter(c => c.status === 'vence_hoy' || c.status === 'proximo').length },
+          { id: 'multi', label: 'Multi-plan', count: computed.filter(c => c.multiCount > 1).length },
+          { id: 'debitos', label: 'Débitos', count: computed.filter(c => c.plan.esDebito).length },
+          { id: 'inconsistencias', label: 'Revisar', count: computed.filter(c => c.status === 'inconsistencia').length },
+          { id: 'finalizados', label: 'Finalizados', count: computed.filter(c => c.status === 'finalizado').length }
+        ];
+
+        document.getElementById('tabsNav').innerHTML = tabs.map(t => `
+          <button type="button" class="tab-btn ${state.activeTab === t.id ? 'active' : ''}" data-tab="${t.id}">
+            ${esc(t.label)} <span class="tab-count">${t.count}</span>
+          </button>
+        `).join('');
+      }
+
+      function filterAndSort(computed) {
+        let list = computed.filter(c => {
+          switch (state.activeTab) {
+            case 'hoy': return c.requiereAccionHoy;
+            case 'vencidos': return c.status === 'vencido' || c.status === 'promesa_incumplida';
+            case 'promesas': return c.status === 'promesa_incumplida' || c.status === 'promesa_vigente';
+            case 'caducidad': return c.riesgoCaducidad !== 'none';
+            case 'proximos': return c.status === 'vence_hoy' || c.status === 'proximo';
+            case 'multi': return c.multiCount > 1;
+            case 'debitos': return c.plan.esDebito;
+            case 'inconsistencias': return c.status === 'inconsistencia';
+            case 'finalizados': return c.status === 'finalizado';
+            default: return true;
+          }
+        });
+
+        if (state.monthFilter) list = list.filter(c => c.proxVtoYM === state.monthFilter);
+
+        const q = state.search.trim().toLowerCase();
+        if (q) {
+          const qDigits = q.replace(/\D/g, '');
+          list = list.filter(c => {
+            const p = c.plan;
+            return (
+              p.nombre.toLowerCase().includes(q) ||
+              (qDigits && p.dni.includes(qDigits)) ||
+              p.notas.toLowerCase().includes(q) ||
+              p.promesaNota.toLowerCase().includes(q)
+            );
+          });
+        }
+
+        const dir = state.sortDir === 'asc' ? 1 : -1;
+        list.sort((a, b) => {
+          if (state.sortField === 'default' || state.sortField === 'proxVto') {
+            if (state.sortField === 'default') {
+              const aBroken = a.status === 'promesa_incumplida' ? 0 : 1;
+              const bBroken = b.status === 'promesa_incumplida' ? 0 : 1;
+              if (aBroken !== bBroken) return aBroken - bBroken;
+            }
+            const da = a.proxVto || '9999-12-31';
+            const db = b.proxVto || '9999-12-31';
+            if (da !== db) return da.localeCompare(db) * dir;
+            return a.plan.nombre.localeCompare(b.plan.nombre);
+          }
+          if (state.sortField === 'nombre') return a.plan.nombre.localeCompare(b.plan.nombre) * dir;
+          if (state.sortField === 'dni') return a.plan.dni.localeCompare(b.plan.dni) * dir;
+          if (state.sortField === 'cuotas') return ((a.plan.cuotasPagadas / a.plan.totalCuotas) - (b.plan.cuotasPagadas / b.plan.totalCuotas)) * dir;
+          if (state.sortField === 'vencidas') return (a.montoAtrasado - b.montoAtrasado) * dir;
+          if (state.sortField === 'estado') return (a.priority - b.priority) * dir;
+          return 0;
+        });
+
+        return list;
+      }
+
+      function renderTable(computed) {
+        const filtered = filterAndSort(computed);
+        const tbody = document.getElementById('plansTbody');
+        const tableWrap = document.getElementById('tableWrap');
+        const empty = document.getElementById('emptyContainer');
+
+        document.getElementById('resultCounter').textContent = `${filtered.length} de ${computed.length} planes`;
+
+        document.querySelectorAll('thead th.sortable').forEach(th => {
+          const ind = th.querySelector('.sort-ind');
+          const f = th.dataset.sort;
+          const active = (state.sortField === f) || (state.sortField === 'default' && f === 'proxVto');
+          ind.textContent = active ? (state.sortDir === 'asc' ? '↑' : '↓') : '';
+        });
+
+        if (state.plans.length === 0) {
+          tableWrap.style.display = 'none';
+          empty.style.display = 'block';
+          empty.innerHTML = `
+            <div class="empty-state">
+              <div class="dropzone" id="emptyDropzone">
+                <div style="font-size:16px; font-weight:700;">Cargá tu planilla Excel (.xlsx o .csv) para comenzar</div>
+                <div style="font-size:13px; color:var(--text-muted);">
+                  Arrastrá el archivo aquí o elegilo directamente con el botón de abajo. Funciona 100% sin internet.
+                </div>
+                <input type="file" id="emptyFileInput" class="native-file-input" accept=".xlsx,.xlsm,.csv,.tsv,.txt,.xls">
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                <button type="button" class="btn btn-primary" id="btnEmptyPaste">Pegar directo desde Excel (Ctrl+V)</button>
+                <button type="button" class="btn" id="btnEmptySamples">Cargar 8 casos de ejemplo</button>
+                <button type="button" class="btn" id="btnEmptyNew">+ Cargar plan manual</button>
+              </div>
+            </div>
+          `;
+          bindEmptyDropzone();
+          return;
+        }
+
+        if (filtered.length === 0) {
+          tableWrap.style.display = 'none';
+          empty.style.display = 'block';
+          empty.innerHTML = `
+            <div class="empty-state">
+              <div style="font-size:15px; font-weight:600;">No hay planes en esta vista</div>
+              <div style="font-size:13px; color:var(--text-muted);">Probá cambiar de pestaña, limpiar el buscador o ajustar el filtro de mes.</div>
+              <button type="button" class="btn btn-sm" id="btnResetFilters">Ver todos los planes</button>
+            </div>
+          `;
+          document.getElementById('btnResetFilters').onclick = () => {
+            state.activeTab = 'todos';
+            state.search = '';
+            state.monthFilter = '';
+            document.getElementById('searchInput').value = '';
+            renderAll();
+          };
+          return;
+        }
+
+        tableWrap.style.display = 'block';
+        empty.style.display = 'none';
+
+        tbody.innerHTML = filtered.map(c => {
+          const p = c.plan;
+          const pct = Math.min(100, Math.round((p.cuotasPagadas / p.totalCuotas) * 100));
+          let rowCls = '';
+          if (c.status === 'promesa_incumplida') rowCls = 'row-broken';
+          else if (c.status === 'vencido') rowCls = 'row-overdue';
+          else if (c.status === 'vence_hoy') rowCls = 'row-today';
+          else if (c.status === 'proximo') rowCls = 'row-soon';
+          else if (c.status === 'promesa_vigente') rowCls = 'row-promise';
+          else if (c.status === 'finalizado') rowCls = 'row-done';
+
+          let statusBadge = '';
+          if (c.status === 'promesa_incumplida') statusBadge = `<span class="badge badge-red">⚠ ${esc(c.statusLabel)}</span>`;
+          else if (c.status === 'promesa_vigente') statusBadge = `<span class="badge badge-purple">◷ ${esc(c.statusLabel)}</span>`;
+          else if (c.status === 'vencido') statusBadge = `<span class="badge badge-red">${esc(c.statusLabel)}</span>`;
+          else if (c.status === 'vence_hoy') statusBadge = `<span class="badge badge-orange">${esc(c.statusLabel)}</span>`;
+          else if (c.status === 'proximo') statusBadge = `<span class="badge badge-amber">${esc(c.statusLabel)}</span>`;
+          else if (c.status === 'finalizado') statusBadge = `<span class="badge badge-green">✓ Finalizado</span>`;
+          else if (c.status === 'inconsistencia') statusBadge = `<span class="badge badge-orange">⚠ Revisar cuotas</span>`;
+          else statusBadge = `<span class="badge badge-slate">Al día</span>`;
+
+          let moraHtml = `<span style="color:var(--text-muted); font-size:12px;">${fmtMoney(p.monto)}/cuota</span>`;
+          if (c.cuotasVencidas > 0) {
+            const cadBadge = c.riesgoCaducidad === 'alto'
+              ? `<span class="badge badge-red" title="3 o más cuotas impagas">Caducidad alta</span>`
+              : c.riesgoCaducidad === 'medio'
+                ? `<span class="badge badge-orange" title="2 cuotas impagas">Riesgo caducidad</span>`
+                : '';
+            moraHtml = `
+              <div class="num" style="font-weight:700; color:var(--red);">${fmtMoney(c.montoAtrasado)}</div>
+              <div style="display:flex; align-items:center; gap:5px; margin-top:2px; flex-wrap:wrap;">
+                <span style="font-size:11.5px; color:var(--text-secondary);">${c.cuotasVencidas} cuota${c.cuotasVencidas > 1 ? 's' : ''} (${fmtMoney(p.monto)})</span>
+                ${cadBadge}
+              </div>
+            `;
+          }
+
+          const avisoHtml = p.ultimoAviso
+            ? `<div class="num" style="font-size:12.5px;">${fmtDateAR(p.ultimoAviso)}</div>
+               <div style="font-size:11px; color:${c.enEsperaAviso ? 'var(--amber)' : 'var(--text-muted)'};">
+                 ${c.diasDesdeAviso === 0 ? 'Avisado hoy' : `Hace ${c.diasDesdeAviso}d`}
+               </div>`
+            : '<span style="color:var(--text-muted); font-size:12px;">Sin avisos</span>';
+
+          const multiBadge = c.multiCount > 1
+            ? `<span class="badge badge-navy badge-click" data-action="msg-multi" data-id="${p.id}" title="Ver mensaje consolidado para los ${c.multiCount} planes de este DNI">${c.multiCount} planes</span>`
+            : '';
+
+          const debitoBadge = p.esDebito ? `<span class="badge badge-slate">DÉBITO</span>` : '';
+          const reglaTag = p.regla !== 'Fecha inicio' ? `<span>· ${esc(p.regla)}</span>` : '';
+          const promesaSub = p.promesaNota ? `<div style="font-size:11.5px; color:var(--purple); margin-top:2px;">“${esc(p.promesaNota)}”</div>` : '';
+          const logCount = (p.historial || []).length;
+
+          return `
+            <tr class="${rowCls}">
+              <td>
+                <div class="client-name">
+                  <span>${esc(p.nombre)}</span>
+                  ${multiBadge}
+                  ${debitoBadge}
+                </div>
+                <div class="client-sub">
+                  <span>Inicio ${fmtDateAR(p.fechaInicio)}</span>
+                  ${reglaTag}
+                  ${p.notas ? `<span>· ${esc(p.notas)}</span>` : ''}
+                </div>
+              </td>
+              <td class="dni-cell">
+                <button type="button" class="dni-btn" data-action="copy-dni" data-dni="${esc(p.dni)}" title="Copiar DNI sin puntos">
+                  ${esc(fmtDNI(p.dni))}
+                </button>
+              </td>
+              <td>
+                <div class="cuotas-box">
+                  <strong class="num">${p.cuotasPagadas}/${p.totalCuotas}</strong>
+                  <div class="prog-track">
+                    <div class="prog-fill ${p.cuotasPagadas === p.totalCuotas ? 'done' : (p.cuotasPagadas > p.totalCuotas ? 'warn' : '')}" style="width:${pct}%"></div>
+                  </div>
+                </div>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
+                  ${c.restantes > 0 ? `Restan ${c.restantes}` : (p.cuotasPagadas === p.totalCuotas ? 'Completo' : 'Excedido')}
+                </div>
+              </td>
+              <td class="num">
+                <div style="font-weight:600;">${c.proxVto ? fmtDateAR(c.proxVto) : '—'}</div>
+                <div style="font-size:11px; color:var(--text-muted);">
+                  ${c.proxVto ? `Cuota #${p.cuotasPagadas + 1}` : 'Sin pendiente'}
+                </div>
+              </td>
+              <td>${moraHtml}</td>
+              <td>
+                ${statusBadge}
+                ${promesaSub}
+              </td>
+              <td>${avisoHtml}</td>
+              <td>
+                <div class="row-actions">
+                  <button type="button" class="btn btn-sm btn-primary" data-action="pay" data-id="${p.id}" ${p.cuotasPagadas >= p.totalCuotas ? 'disabled' : ''} title="Registrar +1 cuota paga">+1</button>
+                  <button type="button" class="btn btn-sm" data-action="unpay" data-id="${p.id}" ${p.cuotasPagadas <= 0 ? 'disabled' : ''} title="Restar 1 cuota">−1</button>
+                  <button type="button" class="btn btn-sm" data-action="promise" data-id="${p.id}" ${p.cuotasPagadas >= p.totalCuotas ? 'disabled' : ''} title="Registrar promesa de pago">Promesa</button>
+                  <button type="button" class="btn btn-sm" data-action="msg" data-id="${p.id}" ${p.cuotasPagadas >= p.totalCuotas ? 'disabled' : ''} title="Generar mensaje">Mensaje</button>
+                  <button type="button" class="btn btn-sm btn-ghost" data-action="edit" data-id="${p.id}" title="Editar ficha y bitácora (${logCount} registros)">Ficha (${logCount})</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderFooter(computed) {
+        const totalDeuda = computed.reduce((s, c) => s + c.montoAtrasado, 0);
+        document.getElementById('footerStats').textContent =
+          `${computed.length} planes en base local · Mora exigible acumulada: ${fmtMoney(totalDeuda)}`;
+      }
+
+      function updateBackupUI() {
+        const meta = state.meta;
+        const statusEl = document.getElementById('backupStatusMeta');
+        const footerEl = document.getElementById('footerBackupInfo');
+        const banner = document.getElementById('backupBanner');
+        const bannerText = document.getElementById('backupBannerText');
+
+        if (!meta.lastBackupISO) {
+          statusEl.textContent = `Último respaldo: Nunca (${meta.changesSinceBackup} cambios sin respaldar)`;
+          footerEl.textContent = 'Sin respaldo descargado aún';
+        } else {
+          const days = diffDaysISO(todayISO(), meta.lastBackupISO);
+          const lbl = days === 0 ? 'Hoy' : `Hace ${days} día(s) (${fmtDateAR(meta.lastBackupISO)})`;
+          statusEl.textContent = `Último respaldo: ${lbl}`;
+          footerEl.textContent = `Último respaldo: ${lbl}` + (state.backupFileHandle ? ' · Archivo PC vinculado' : '');
+        }
+
+        const daysSince = meta.lastBackupISO ? diffDaysISO(todayISO(), meta.lastBackupISO) : 999;
+        const needsReminder = !state.bannerDismissed && state.plans.length > 0 && (
+          (daysSince >= 5) || (!meta.lastBackupISO && meta.changesSinceBackup >= 3)
+        );
+
+        if (needsReminder) {
+          bannerText.textContent = meta.lastBackupISO
+            ? `Pasaron ${daysSince} días desde tu último respaldo local (${fmtDateAR(meta.lastBackupISO)}).`
+            : `Tenés ${state.plans.length} planes guardados solo en el navegador y aún no descargaste un respaldo.`;
+          banner.classList.add('show');
+        } else {
+          banner.classList.remove('show');
+        }
+      }
+
+      /* ================= ACTIONS ================= */
+      function showToast(text, undoFn = null) {
+        const wrap = document.getElementById('toastWrap');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.innerHTML = `<span>${esc(text)}</span>`;
+        if (undoFn) {
+          const b = document.createElement('button');
+          b.textContent = 'Deshacer';
+          b.onclick = () => { undoFn(); el.remove(); };
+          el.appendChild(b);
+        }
+        wrap.appendChild(el);
+        setTimeout(() => el.remove(), undoFn ? 6000 : 3500);
+      }
+
+      function snapshotPlans() { return JSON.stringify(state.plans); }
+
+      function restoreSnapshot(snap) {
+        state.plans = JSON.parse(snap).map(normalizePlan);
+        saveStorage(true);
+        renderAll();
+        showToast('Acción deshecha.');
+      }
+
+      function adjustPayment(id, delta) {
+        const plan = state.plans.find(p => p.id === id);
+        if (!plan) return;
+        const prevSnap = snapshotPlans();
+        const nextVal = Math.max(0, plan.cuotasPagadas + delta);
+        if (nextVal === plan.cuotasPagadas) return;
+
+        plan.cuotasPagadas = nextVal;
+        if (delta > 0) {
+          let detail = `Pago registrado: cuota ${plan.cuotasPagadas}/${plan.totalCuotas} (${fmtMoney(plan.monto)}).`;
+          if (plan.promesaFecha) {
+            detail += ` Promesa del ${fmtDateAR(plan.promesaFecha)} cumplida y cerrada.`;
+            plan.promesaFecha = '';
+            plan.promesaNota = '';
+          }
+          addHistory(plan, 'Pago +1', detail);
+        } else {
+          addHistory(plan, 'Ajuste −1', `Se revirtió 1 cuota. Total pagadas: ${plan.cuotasPagadas}/${plan.totalCuotas}.`);
+        }
+
+        saveStorage(true);
+        renderAll();
+        showToast(
+          delta > 0
+            ? `${plan.nombre}: cuota ${plan.cuotasPagadas}/${plan.totalCuotas} registrada.`
+            : `${plan.nombre}: cuota revertida a ${plan.cuotasPagadas}/${plan.totalCuotas}.`,
+          () => restoreSnapshot(prevSnap)
+        );
+      }
+
+      /* ================= MODALS ================= */
+      function openModal(id) { document.getElementById(id).classList.add('open'); }
+      function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+      function setImportStatus(type, html) {
+        const box = document.getElementById('importStatusBox');
+        if (!html) { box.style.display = 'none'; box.innerHTML = ''; return; }
+        box.style.display = 'block';
+        box.innerHTML = `<div class="alert-box ${type}">${html}</div>`;
+      }
+
+      function switchImportTab(mode) {
+        const isFile = mode === 'file';
+        document.getElementById('tabImportFile').classList.toggle('active', isFile);
+        document.getElementById('tabImportPaste').classList.toggle('active', !isFile);
+        document.getElementById('paneImportFile').style.display = isFile ? 'block' : 'none';
+        document.getElementById('paneImportPaste').style.display = isFile ? 'none' : 'flex';
+      }
+
+      function openImportModal(mode = 'file') {
+        switchImportTab(mode);
+        setImportStatus('', '');
+        document.getElementById('importAuditSection').style.display = 'none';
+        document.getElementById('importSheetRow').style.display = 'none';
+        document.getElementById('manualMapperSection').style.display = 'none';
+        document.getElementById('btnConfirmImport').disabled = true;
+        document.getElementById('modalFileInput').value = '';
+        openModal('importModal');
+      }
+
+      function openPlanModal(id = null) {
+        const form = document.getElementById('planForm');
+        form.reset();
+        const delBtn = document.getElementById('btnDeletePlanModal');
+        const bitSec = document.getElementById('bitacoraSection');
+
+        if (!id) {
+          document.getElementById('planModalTitle').textContent = 'Nuevo plan de pago';
+          document.getElementById('fId').value = '';
+          document.getElementById('fInicio').value = state.refDate;
+          document.getElementById('fPagadas').value = 0;
+          document.getElementById('fTotal').value = 12;
+          document.getElementById('fRegla').value = 'Fecha inicio';
+          document.getElementById('fDebito').value = 'no';
+          delBtn.style.display = 'none';
+          bitSec.style.display = 'none';
+        } else {
+          const p = state.plans.find(x => x.id === id);
+          if (!p) return;
+          document.getElementById('planModalTitle').textContent = `Ficha · ${p.nombre}`;
+          document.getElementById('fId').value = p.id;
+          document.getElementById('fNombre').value = p.nombre;
+          document.getElementById('fDni').value = p.dni;
+          document.getElementById('fMonto').value = p.monto;
+          document.getElementById('fPagadas').value = p.cuotasPagadas;
+          document.getElementById('fTotal').value = p.totalCuotas;
+          document.getElementById('fInicio').value = p.fechaInicio;
+          document.getElementById('fRegla').value = p.regla;
+          document.getElementById('fDebito').value = p.esDebito ? 'si' : 'no';
+          document.getElementById('fPromesaFecha').value = p.promesaFecha || '';
+          document.getElementById('fNotas').value = p.notas || '';
+          delBtn.style.display = 'inline-flex';
+          bitSec.style.display = 'block';
+          renderBitacora(p);
+        }
+        openModal('planModal');
+      }
+
+      function renderBitacora(plan) {
+        const el = document.getElementById('bitacoraTimeline');
+        const items = plan.historial || [];
+        if (items.length === 0) {
+          el.innerHTML = '<div style="font-size:12px; color:var(--text-muted);">Sin movimientos registrados aún.</div>';
+          return;
+        }
+        el.innerHTML = items.map(h => `
+          <div class="timeline-item">
+            <div class="timeline-meta"><strong>${esc(h.tipo)}</strong><span>${esc(h.fecha)}</span></div>
+            <div>${esc(h.detalle)}</div>
+          </div>
+        `).join('');
+      }
+
+      function openPromiseModal(id) {
+        const p = state.plans.find(x => x.id === id);
+        if (!p) return;
+        state.activePromiseId = id;
+        document.getElementById('promiseClientInfo').textContent = `${p.nombre} · DNI ${fmtDNI(p.dni)}`;
+        document.getElementById('pFecha').value = p.promesaFecha || state.refDate;
+        document.getElementById('pNota').value = p.promesaNota || '';
+        document.getElementById('btnClearPromise').style.display = p.promesaFecha ? 'inline-flex' : 'none';
+        openModal('promiseModal');
+      }
+
+      function fillTemplate(tpl, vars) {
+        return tpl.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : `{${k}}`));
+      }
+
+      function openMessageModal(id, forceConsolidated = false) {
+        const computed = computeAll();
+        const item = computed.find(c => c.plan.id === id);
+        if (!item) return;
+
+        const sameDniPlans = item.plan.dni
+          ? computed.filter(c => c.plan.dni === item.plan.dni && c.plan.cuotasPagadas < c.plan.totalCuotas)
+          : [item];
+
+        const isMulti = sameDniPlans.length > 1;
+        let defaultTone = 'preventivo';
+        if (item.status === 'promesa_incumplida') defaultTone = 'promesa_incumplida';
+        else if (item.status === 'vence_hoy') defaultTone = 'hoy';
+        else if (item.status === 'vencido') {
+          defaultTone = (Math.abs(item.diasDiff) > 15 || item.cuotasVencidas >= 2) ? 'fuerte' : 'atraso';
+        }
+
+        state.activeMsgContext = {
+          item,
+          sameDniPlans,
+          mode: (forceConsolidated && isMulti) ? 'consolidated' : 'single',
+          tone: defaultTone
+        };
+
+        document.getElementById('msgModalTitle').textContent = `Mensaje · ${item.plan.nombre}`;
+        document.getElementById('msgToneSelect').value = defaultTone;
+        document.getElementById('msgModeSwitch').style.display = isMulti ? 'flex' : 'none';
+        document.getElementById('chkLogNotice').checked = true;
+
+        updateMsgModalContent();
+        openModal('msgModal');
+      }
+
+      function updateMsgModalContent() {
+        const ctx = state.activeMsgContext;
+        if (!ctx) return;
+        const { item, sameDniPlans, mode, tone } = ctx;
+        const p = item.plan;
+
+        document.getElementById('btnMsgSingle').className = 'btn btn-sm ' + (mode === 'single' ? 'btn-primary' : '');
+        document.getElementById('btnMsgConsolidated').className = 'btn btn-sm ' + (mode === 'consolidated' ? 'btn-primary' : '');
+        document.getElementById('msgToneGroup').style.display = mode === 'single' ? 'flex' : 'none';
+
+        const alerts = [];
+        if (p.esDebito) alerts.push('<div class="alert-box warn"><strong>Atención:</strong> Este plan figura en <strong>DÉBITO</strong>. Verificá si corresponde reclamar antes de enviar.</div>');
+        if (item.enEsperaAviso) alerts.push(`<div class="alert-box warn"><strong>Aviso reciente:</strong> Ya se registró un aviso el ${fmtDateAR(p.ultimoAviso)} (hace ${item.diasDesdeAviso} día/s).</div>`);
+        if (item.riesgoCaducidad !== 'none') alerts.push(`<div class="alert-box danger"><strong>Riesgo de caducidad:</strong> Acumula ${item.cuotasVencidas} cuotas vencidas por un total de ${fmtMoney(item.montoAtrasado)}.</div>`);
+        document.getElementById('msgAlerts').innerHTML = alerts.join('');
+
+        let text = '';
+        if (mode === 'consolidated') {
+          const lines = sameDniPlans.map((c, idx) => {
+            const st = c.cuotasVencidas > 0
+              ? `${c.cuotasVencidas} cuota(s) vencida(s) desde ${fmtDateShort(c.proxVto)} (${fmtMoney(c.montoAtrasado)})`
+              : `próxima cuota #${c.plan.cuotasPagadas + 1}/${c.plan.totalCuotas} vence ${fmtDateShort(c.proxVto)} (${fmtMoney(c.plan.monto)})`;
+            return `• Plan ${idx + 1} (inicio ${fmtDateShort(c.plan.fechaInicio)}): ${st}`;
+          });
+          const totalExigible = sameDniPlans.reduce((s, c) => s + (c.cuotasVencidas > 0 ? c.montoAtrasado : c.plan.monto), 0);
+          text = fillTemplate(state.templates.consolidado, {
+            nombre: p.nombre,
+            detalle_planes: lines.join('\n'),
+            total_adeudado: fmtMoney(totalExigible)
+          });
+        } else {
+          const tpl = state.templates[tone] || DEFAULT_TEMPLATES.atraso;
+          text = fillTemplate(tpl, {
+            nombre: p.nombre,
+            cuota_actual: p.cuotasPagadas + 1,
+            total_cuotas: p.totalCuotas,
+            cuotas_vencidas: Math.max(1, item.cuotasVencidas),
+            monto: fmtMoney(p.monto),
+            monto_atrasado: fmtMoney(item.cuotasVencidas > 0 ? item.montoAtrasado : p.monto),
+            fecha_vto: fmtDateAR(item.proxVto),
+            dias: item.diasDiff !== null ? Math.abs(item.diasDiff) : 0
+          });
+        }
+        document.getElementById('msgTextarea').value = text;
+      }
+
+      function recordNoticeIfChecked(channel) {
+        if (!document.getElementById('chkLogNotice').checked || !state.activeMsgContext) return;
+        const { item, sameDniPlans, mode, tone } = state.activeMsgContext;
+        const targets = mode === 'consolidated' ? sameDniPlans.map(c => c.plan) : [item.plan];
+        targets.forEach(pl => {
+          pl.ultimoAviso = state.refDate;
+          addHistory(
+            pl,
+            `Aviso (${channel})`,
+            mode === 'consolidated'
+              ? `Mensaje consolidado (${targets.length} planes) generado.`
+              : `Mensaje nivel "${tone}" generado.`
+          );
+        });
+        saveStorage(true);
+        renderAll();
+      }
+
+      /* ================= IMPORT WORKFLOW (MAGIC-BYTE DETECTION) ================= */
+      async function handleExcelFile(file) {
+        if (!file) return;
+        openModal('importModal');
+        switchImportTab('file');
+        document.getElementById('importAuditSection').style.display = 'none';
+        document.getElementById('importSheetRow').style.display = 'none';
+        document.getElementById('manualMapperSection').style.display = 'none';
+        document.getElementById('btnConfirmImport').disabled = true;
+        setImportStatus('info', `Leyendo <strong>${esc(file.name)}</strong> (${Math.max(1, Math.round(file.size / 1024))} KB)...`);
+
+        try {
+          const buf = await file.arrayBuffer();
+          const b = new Uint8Array(buf);
+          if (b.length === 0) throw new Error('El archivo seleccionado está vacío (0 bytes).');
+
+          let loaded = null;
+
+          const isZip = (b.length >= 4 && b[0] === 0x50 && b[1] === 0x4B && b[2] === 0x03 && b[3] === 0x04);
+          const isOle2 = (b.length >= 4 && b[0] === 0xD0 && b[1] === 0xCF && b[2] === 0x11 && b[3] === 0xE0);
+
+          if (isZip) {
+            loaded = await readXLSXNative(buf);
+          } else if (isOle2) {
+            setImportStatus('info', `Formato binario Excel (.xls antiguo o con contraseña) detectado. Intentando abrir...`);
+            const XLSX = await ensureXLSXForLegacyXLS();
+            const wb = XLSX.read(buf, { type: 'array', cellDates: false });
+            const date1904 = Boolean(wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904);
+            const sheets = {};
+            wb.SheetNames.forEach(n => {
+              sheets[n] = { rows: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }), date1904 };
+            });
+            loaded = { sheetNames: wb.SheetNames, sheets, formatLabel: 'Excel binario (.xls)' };
+          } else {
+            const text = decodeTextAuto(buf);
+            const head = text.slice(0, 600).toLowerCase();
+            if (head.includes('<table') || head.includes('<html')) {
+              loaded = readHTMLTableNative(text, file.name);
+            } else if (head.includes('<workbook') && head.includes('<worksheet')) {
+              loaded = readSpreadsheetML2003(text);
+            } else {
+              loaded = readDelimitedText(text, file.name);
+            }
+          }
+
+          loadParsedWorkbookIntoModal(loaded, file.name);
+        } catch (err) {
+          console.error(err);
+          setImportStatus('danger', `<strong>No se pudo leer ${esc(file.name)}:</strong> ${esc(err.message || 'Error desconocido')}`);
+        }
+      }
+
+      function loadParsedWorkbookIntoModal(loaded, sourceLabel) {
+        state.loadedSheets = loaded;
+        const sheetSel = document.getElementById('sheetSelector');
+        sheetSel.innerHTML = loaded.sheetNames.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+        document.getElementById('importSheetRow').style.display = loaded.sheetNames.length > 1 ? 'flex' : 'none';
+        previewWorkbookSheet(loaded.sheetNames[0], sourceLabel, null);
+      }
+
+      function populateManualMapper(rows) {
+        const sample = rows[0] || [];
+        const maxCols = Math.min(20, Math.max(sample.length, ...rows.slice(0, 5).map(r => r.length)));
+        const opts = ['<option value="-1">(Sin asignar)</option>'];
+        for (let c = 0; c < maxCols; c++) {
+          const previewVal = rows.slice(0, 3).map(r => String(r[c] ?? '').trim()).filter(Boolean).slice(0, 2).join(' / ');
+          opts.push(`<option value="${c}">Columna ${c + 1}${previewVal ? ': ' + esc(previewVal.slice(0, 32)) : ''}</option>`);
+        }
+        const optHtml = opts.join('');
+        ['mapColNombre', 'mapColDni', 'mapColMonto', 'mapColPagadas', 'mapColTotal', 'mapColInicio'].forEach((id, i) => {
+          const sel = document.getElementById(id);
+          sel.innerHTML = optHtml;
+          if (i < maxCols) sel.value = String(i);
+        });
+        document.getElementById('manualMapperSection').style.display = 'flex';
+      }
+
+      function previewWorkbookSheet(sheetName, sourceLabel = '', forcedMap = null) {
+        if (!state.loadedSheets || !state.loadedSheets.sheets[sheetName]) return;
+        state.currentSheetName = sheetName;
+        const { rows, date1904 } = state.loadedSheets.sheets[sheetName];
+        const { parsed, stats } = parseSheetRows(rows, date1904, forcedMap);
+        state.pendingImport = { parsed, stats };
+
+        if (parsed.length === 0) {
+          document.getElementById('importAuditSection').style.display = 'none';
+          document.getElementById('btnConfirmImport').disabled = true;
+          setImportStatus(
+            'warn',
+            `Se abrió <strong>${esc(sheetName)}</strong> (${rows.length} filas, formato ${esc(state.loadedSheets.formatLabel || 'Excel')}), pero no se detectaron encabezados estándar. Asigná las columnas manualmente abajo o cambiá de hoja.`
+          );
+          if (rows.length > 0) populateManualMapper(rows);
+          return;
+        }
+
+        document.getElementById('manualMapperSection').style.display = 'none';
+        setImportStatus(
+          'ok',
+          `<strong>${esc(sourceLabel || sheetName)}</strong> leído correctamente (${esc(state.loadedSheets.formatLabel || 'Excel')} · ${rows.length} filas escaneadas · <strong>${stats.total} planes</strong> detectados).`
+        );
+        document.getElementById('importAuditSection').style.display = 'flex';
+        document.getElementById('btnConfirmImport').disabled = false;
+
+        document.getElementById('auditStats').innerHTML = `
+          <div class="audit-stat"><div class="lbl">Registros</div><div class="val">${stats.total}</div></div>
+          <div class="audit-stat"><div class="lbl">DNIs leídos</div><div class="val" style="color:${stats.validDNI === stats.total ? 'var(--green)' : 'var(--amber)'};">${stats.validDNI}/${stats.total}</div></div>
+          <div class="audit-stat"><div class="lbl">Fechas válidas</div><div class="val" style="color:${stats.validDate === stats.total ? 'var(--green)' : 'var(--amber)'};">${stats.validDate}/${stats.total}</div></div>
+          <div class="audit-stat"><div class="lbl">Corregidas por X</div><div class="val" style="color:var(--navy);">${stats.correctedByX}</div></div>
+        `;
+
+        const warns = [];
+        if (stats.specialRules > 0) warns.push(`<strong>${stats.specialRules}</strong> planes con regla especial (Fin de mes / Día 10).`);
+        if (stats.debitos > 0) warns.push(`<strong>${stats.debitos}</strong> planes marcados como <strong>DÉBITO</strong>.`);
+        if (stats.inconsistencias > 0) warns.push(`<strong>${stats.inconsistencias}</strong> planes donde las cuotas pagadas superan el total.`);
+        document.getElementById('importWarnings').innerHTML = warns.length
+          ? `<div class="alert-box info">${warns.join(' · ')}</div>`
+          : '';
+
+        const dniCounts = new Map();
+        const previewComputed = parsed.map(p => computePlan(p, state.refDate, dniCounts))
+          .sort((a, b) => (a.proxVto || '9999-12-31').localeCompare(b.proxVto || '9999-12-31'))
+          .slice(0, 10);
+
+        document.getElementById('importPreviewTbody').innerHTML = previewComputed.map(c => `
+          <tr>
+            <td><strong>${esc(c.plan.nombre)}</strong></td>
+            <td class="num">${esc(fmtDNI(c.plan.dni))}</td>
+            <td class="num">${c.plan.cuotasPagadas}/${c.plan.totalCuotas}</td>
+            <td class="num">${fmtDateAR(c.plan.fechaInicio)}</td>
+            <td>${esc(c.plan.regla)}</td>
+            <td class="num"><strong>${c.proxVto ? fmtDateAR(c.proxVto) : 'Finalizado'}</strong></td>
+            <td style="font-size:12px; color:var(--text-secondary);">${esc(c.plan.notas || (c.plan.esDebito ? 'DÉBITO' : '—'))}</td>
+          </tr>
+        `).join('');
+      }
+
+      function confirmImport() {
+        if (!state.pendingImport || state.pendingImport.parsed.length === 0) return;
+        const mode = document.querySelector('input[name="importMode"]:checked').value;
+        const incoming = state.pendingImport.parsed;
+        const prevSnap = snapshotPlans();
+
+        if (mode === 'replace') {
+          state.plans = incoming;
+          showToast(`Base reemplazada con ${incoming.length} planes.`, () => restoreSnapshot(prevSnap));
+        } else {
+          const existingKeys = new Set(state.plans.map(p => `${p.dni}|${p.fechaInicio}|${p.monto}`));
+          let added = 0, skipped = 0;
+          for (const p of incoming) {
+            const key = `${p.dni}|${p.fechaInicio}|${p.monto}`;
+            if (existingKeys.has(key)) skipped++;
+            else { existingKeys.add(key); state.plans.push(p); added++; }
+          }
+          showToast(`Importación combinada: ${added} nuevos, ${skipped} ya existentes conservados.`, () => restoreSnapshot(prevSnap));
+        }
+
+        const computedAfter = computeAll();
+        if (state.activeTab === 'hoy' && computedAfter.filter(c => c.requiereAccionHoy).length === 0) {
+          state.activeTab = 'todos';
+        }
+
+        saveStorage(true);
+        closeModal('importModal');
+        renderAll();
+      }
+
+      /* ================= EXPORT & DIRECT BACKUP ================= */
+      function buildBackupPayload() {
+        return JSON.stringify({
+          version: 3,
+          exportedAt: new Date().toISOString(),
+          plans: state.plans,
+          templates: state.templates,
+          meta: { cooldownDays: state.meta.cooldownDays }
+        }, null, 2);
+      }
+
+      function markBackupDone() {
+        state.meta.lastBackupISO = todayISO();
+        state.meta.changesSinceBackup = 0;
+        state.bannerDismissed = false;
+        saveStorage(false);
+      }
+
+      async function directBackupToPC() {
+        const json = buildBackupPayload();
+        if (window.showSaveFilePicker) {
+          try {
+            if (!state.backupFileHandle) {
+              state.backupFileHandle = await window.showSaveFilePicker({
+                suggestedName: `respaldo_planes_${todayISO()}.json`,
+                types: [{ description: 'Respaldo JSON', accept: { 'application/json': ['.json'] } }]
+              });
+            }
+            const writable = await state.backupFileHandle.createWritable();
+            await writable.write(json);
+            await writable.close();
+            markBackupDone();
+            showToast('Respaldo guardado directamente en tu carpeta.');
+            return;
+          } catch (err) {
+            if (err.name === 'AbortError') return;
+            state.backupFileHandle = null;
+          }
+        }
+        downloadFile(json, `respaldo_planes_${todayISO()}.json`, 'application/json');
+        markBackupDone();
+        showToast('Copia de respaldo JSON descargada.');
+      }
+
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportSpreadsheetCSV() {
+        if (state.plans.length === 0) { showToast('No hay planes para exportar.'); return; }
+        const computed = computeAll().sort((a, b) => (a.proxVto || '9999-12-31').localeCompare(b.proxVto || '9999-12-31'));
+        const rows = computed.map(c => ({
+          'NOMBRE': c.plan.nombre,
+          'DNI': c.plan.dni || '',
+          'MONTO': c.plan.monto,
+          'C. PAGADAS': c.plan.cuotasPagadas,
+          'T. CUOTAS': c.plan.totalCuotas,
+          'RESTANTES': c.restantes,
+          'FECHA DE INICIO': fmtDateAR(c.plan.fechaInicio),
+          'REGLA VTO': c.plan.regla,
+          'PRÓXIMO VTO': c.proxVto ? fmtDateAR(c.proxVto) : '',
+          'CUOTAS VENCIDAS': c.cuotasVencidas,
+          'MONTO ATRASADO': c.montoAtrasado,
+          'ESTADO': c.statusLabel,
+          'PROMESA': c.plan.promesaFecha ? fmtDateAR(c.plan.promesaFecha) : '',
+          'DÉBITO': c.plan.esDebito ? 'SI' : 'NO',
+          'ÚLTIMO AVISO': c.plan.ultimoAviso ? fmtDateAR(c.plan.ultimoAviso) : '',
+          'OBSERVACIONES': c.plan.notas
+        }));
+        const headers = Object.keys(rows[0]);
+        const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const lines = [
+          headers.map(csvEsc).join(';'),
+          ...rows.map(r => headers.map(h => csvEsc(r[h])).join(';'))
+        ];
+        downloadFile('\uFEFF' + lines.join('\r\n'), `planes_vencimientos_${todayISO()}.csv`, 'text/csv;charset=utf-8');
+        markBackupDone();
+        showToast('Planilla exportada (.csv listo para abrir en Excel).');
+      }
+
+      /* ================= SAMPLE DATA ================= */
+      function loadSampleData() {
+        const ref = state.refDate;
+        const prevSnap = snapshotPlans();
+        const samples = [
+          { nombre: 'MAGALLANES JUAN', dni: '37599133', monto: 320050, cuotasPagadas: 2, totalCuotas: 4, fechaInicio: addMonthsISO(ref, -4), regla: 'Fin de mes', esDebito: false, notas: '' },
+          { nombre: 'PEREZ EMILIANO', dni: '44122937', monto: 421250, cuotasPagadas: 11, totalCuotas: 18, fechaInicio: addMonthsISO(ref, -12), regla: 'Fecha inicio', esDebito: false, notas: 'Acuerdo especial', promesaFecha: addDaysISO(ref, -2), promesaNota: 'Dijo que transfería hace 2 días' },
+          { nombre: 'REYES RICARDO', dni: '26541471', monto: 247166, cuotasPagadas: 5, totalCuotas: 24, fechaInicio: addMonthsISO(ref, -5), regla: 'Fecha inicio', esDebito: false, notas: 'Plan 1' },
+          { nombre: 'REYES RICARDO', dni: '26541471', monto: 276239, cuotasPagadas: 3, totalCuotas: 24, fechaInicio: addMonthsISO(ref, -5), regla: 'Fecha inicio', esDebito: false, notas: 'Plan 2 (mismo DNI)' },
+          { nombre: 'QUIROGA JAVIER', dni: '22392014', monto: 97658, cuotasPagadas: 10, totalCuotas: 12, fechaInicio: addMonthsISO(addDaysISO(ref, 2), -10), regla: 'Fecha inicio', esDebito: false, notas: '' },
+          { nombre: 'FLORE SJULIO', dni: '22569838', monto: 165060, cuotasPagadas: 2, totalCuotas: 24, fechaInicio: addMonthsISO(ref, -2), regla: 'Día 10', esDebito: false, notas: 'VENCE LOS DÍAS 10', promesaFecha: addDaysISO(ref, 5), promesaNota: 'Paga al cobrar haberes' },
+          { nombre: 'SCHAAD PAULA', dni: '30771560', monto: 283120, cuotasPagadas: 3, totalCuotas: 30, fechaInicio: addMonthsISO(ref, -4), regla: 'Fecha inicio', esDebito: true, notas: 'DEBITOS' },
+          { nombre: 'CARRASCO ILDA', dni: '17643678', monto: 294775, cuotasPagadas: 4, totalCuotas: 4, fechaInicio: addMonthsISO(ref, -4), regla: 'Fecha inicio', esDebito: false, notas: 'Plan cancelado' }
+        ];
+
+        state.plans = samples.map(s => {
+          const pl = normalizePlan(s);
+          addHistory(pl, 'Alta ejemplo', 'Registro de prueba cargado.');
+          return pl;
+        });
+        saveStorage(true);
+        renderAll();
+        showToast('Se cargaron 8 casos de ejemplo.', () => restoreSnapshot(prevSnap));
+      }
+
+      /* ================= EVENT BINDING ================= */
+      function bindDropEvents(el) {
+        if (!el) return;
+        el.ondragover = (e) => { e.preventDefault(); e.stopPropagation(); el.classList.add('dragover'); };
+        el.ondragleave = (e) => { e.preventDefault(); el.classList.remove('dragover'); };
+        el.ondrop = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          el.classList.remove('dragover');
+          const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) handleExcelFile(f);
+        };
+      }
+
+      function bindEmptyDropzone() {
+        bindDropEvents(document.getElementById('emptyDropzone'));
+        const inp = document.getElementById('emptyFileInput');
+        if (inp) inp.onchange = (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (f) handleExcelFile(f);
+        };
+        const bPaste = document.getElementById('btnEmptyPaste');
+        if (bPaste) bPaste.onclick = () => openImportModal('paste');
+        const bSam = document.getElementById('btnEmptySamples');
+        if (bSam) bSam.onclick = loadSampleData;
+        const bNew = document.getElementById('btnEmptyNew');
+        if (bNew) bNew.onclick = () => openPlanModal(null);
+      }
+
+      function initEvents() {
+        window.addEventListener('dragover', (e) => e.preventDefault());
+        window.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f && /\.(xlsx|xlsm|csv|tsv|txt|xls)$/i.test(f.name)) handleExcelFile(f);
+        });
+
+        const refInput = document.getElementById('refDateInput');
+        refInput.value = state.refDate;
+        refInput.onchange = () => { if (parseISO(refInput.value)) { state.refDate = refInput.value; renderAll(); } };
+        document.getElementById('btnToday').onclick = () => {
+          state.refDate = todayISO(); refInput.value = state.refDate; renderAll();
+        };
+
+        document.getElementById('btnNewPlan').onclick = () => openPlanModal(null);
+        document.getElementById('btnOpenImport').onclick = () => openImportModal('file');
+
+        document.getElementById('tabImportFile').onclick = () => switchImportTab('file');
+        document.getElementById('tabImportPaste').onclick = () => switchImportTab('paste');
+        document.getElementById('modalFileInput').onchange = (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (f) handleExcelFile(f);
+        };
+        document.getElementById('btnParsePasted').onclick = () => {
+          const txt = document.getElementById('pasteTextarea').value.trim();
+          if (!txt) { setImportStatus('warn', 'Pegá primero las celdas copiadas desde Excel.'); return; }
+          const loaded = readDelimitedText(txt, 'Pegado desde Excel');
+          loadParsedWorkbookIntoModal(loaded, 'Pegado desde Excel');
+        };
+        document.getElementById('btnApplyManualMap').onclick = () => {
+          const getCol = (id) => { const v = Number(document.getElementById(id).value); return v >= 0 ? v : undefined; };
+          const forcedMap = {
+            nombre: getCol('mapColNombre'),
+            dni: getCol('mapColDni'),
+            monto: getCol('mapColMonto'),
+            pagadas: getCol('mapColPagadas'),
+            total: getCol('mapColTotal'),
+            inicio: getCol('mapColInicio'),
+            skipCols: new Set(),
+            monthCols: new Set()
+          };
+          const core = [forcedMap.nombre, forcedMap.dni, forcedMap.monto, forcedMap.pagadas, forcedMap.total, forcedMap.inicio].filter(x => x !== undefined);
+          forcedMap.gridStart = core.length ? Math.max(...core) + 1 : 0;
+          previewWorkbookSheet(state.currentSheetName, state.currentSheetName, forcedMap);
+        };
+
+        const dd = document.getElementById('dataDropdown');
+        document.getElementById('btnDataMenu').onclick = (e) => { e.stopPropagation(); dd.classList.toggle('open'); };
+        document.addEventListener('click', () => dd.classList.remove('open'));
+
+        document.getElementById('btnDirectBackup').onclick = directBackupToPC;
+        document.getElementById('btnBannerBackup').onclick = directBackupToPC;
+        document.getElementById('btnDismissBanner').onclick = () => { state.bannerDismissed = true; updateBackupUI(); };
+        document.getElementById('btnExportExcel').onclick = exportSpreadsheetCSV;
+        document.getElementById('btnExportJSON').onclick = () => {
+          downloadFile(buildBackupPayload(), `respaldo_planes_${todayISO()}.json`, 'application/json');
+          markBackupDone();
+          showToast('Respaldo JSON descargado.');
+        };
+        document.getElementById('btnImportJSON').onclick = () => document.getElementById('jsonFileInput').click();
+        document.getElementById('btnLoadSamples').onclick = loadSampleData;
+        document.getElementById('btnPrint').onclick = () => window.print();
+        document.getElementById('btnClearAll').onclick = () => {
+          if (state.plans.length === 0) return;
+          if (!confirm(`¿Seguro que querés vaciar los ${state.plans.length} planes de la base local?`)) return;
+          const prevSnap = snapshotPlans();
+          state.plans = [];
+          saveStorage(true);
+          renderAll();
+          showToast('Base local vaciada.', () => restoreSnapshot(prevSnap));
+        };
+
+        document.getElementById('jsonFileInput').onchange = async (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          try {
+            const obj = JSON.parse(await f.text());
+            if (!Array.isArray(obj.plans)) throw new Error('Archivo JSON inválido.');
+            const prevSnap = snapshotPlans();
+            state.plans = obj.plans.map(normalizePlan);
+            if (obj.templates) state.templates = { ...DEFAULT_TEMPLATES, ...obj.templates };
+            saveStorage(true);
+            renderAll();
+            showToast(`Respaldo restaurado (${state.plans.length} planes).`, () => restoreSnapshot(prevSnap));
+          } catch (err) {
+            showToast('Error al restaurar JSON: ' + err.message);
+          } finally {
+            e.target.value = '';
+          }
+        };
+
+        bindDropEvents(document.getElementById('modalDropzone'));
+        document.getElementById('sheetSelector').onchange = (e) => previewWorkbookSheet(e.target.value, e.target.value, null);
+        document.getElementById('btnConfirmImport').onclick = confirmImport;
+
+        document.getElementById('kpiGrid').onclick = (e) => {
+          const card = e.target.closest('[data-tab]');
+          if (!card) return;
+          state.activeTab = card.dataset.tab;
+          renderAll();
+        };
+        document.getElementById('tabsNav').onclick = (e) => {
+          const btn = e.target.closest('[data-tab]');
+          if (!btn) return;
+          state.activeTab = btn.dataset.tab;
+          renderAll();
+        };
+
+        document.getElementById('searchInput').oninput = (e) => { state.search = e.target.value; renderAll(); };
+        document.getElementById('monthFilter').onchange = (e) => { state.monthFilter = e.target.value; renderAll(); };
+        const cdSel = document.getElementById('cooldownSelect');
+        cdSel.value = String(state.meta.cooldownDays ?? 3);
+        cdSel.onchange = () => { state.meta.cooldownDays = Number(cdSel.value); saveStorage(false); renderAll(); };
+
+        const densBtn = document.getElementById('btnToggleDensity');
+        if (state.meta.compact) {
+          document.body.classList.add('compact');
+          densBtn.textContent = 'Vista cómoda';
+        }
+        densBtn.onclick = () => {
+          state.meta.compact = !state.meta.compact;
+          document.body.classList.toggle('compact', state.meta.compact);
+          densBtn.textContent = state.meta.compact ? 'Vista cómoda' : 'Vista compacta';
+          saveStorage(false);
+        };
+
+        document.querySelectorAll('thead th.sortable').forEach(th => {
+          th.onclick = () => {
+            const f = th.dataset.sort;
+            if (state.sortField === f || (state.sortField === 'default' && f === 'proxVto')) {
+              state.sortField = f;
+              state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+              state.sortField = f;
+              state.sortDir = f === 'vencidas' ? 'desc' : 'asc';
+            }
+            renderAll();
+          };
+        });
+
+        document.getElementById('plansTbody').onclick = (e) => {
+          const el = e.target.closest('[data-action]');
+          if (!el) return;
+          const act = el.dataset.action;
+          const id = el.dataset.id;
+          if (act === 'pay') adjustPayment(id, 1);
+          else if (act === 'unpay') adjustPayment(id, -1);
+          else if (act === 'promise') openPromiseModal(id);
+          else if (act === 'msg') openMessageModal(id, false);
+          else if (act === 'msg-multi') openMessageModal(id, true);
+          else if (act === 'edit') openPlanModal(id);
+          else if (act === 'copy-dni') {
+            const dni = el.dataset.dni;
+            if (dni && navigator.clipboard) {
+              navigator.clipboard.writeText(dni).then(() => showToast(`DNI ${dni} copiado.`));
+            }
+          }
+        };
+
+        document.getElementById('planForm').onsubmit = (e) => {
+          e.preventDefault();
+          const id = document.getElementById('fId').value;
+          const payload = {
+            nombre: document.getElementById('fNombre').value,
+            dni: document.getElementById('fDni').value,
+            monto: Number(document.getElementById('fMonto').value),
+            cuotasPagadas: parseInt(document.getElementById('fPagadas').value, 10) || 0,
+            totalCuotas: parseInt(document.getElementById('fTotal').value, 10) || 1,
+            fechaInicio: document.getElementById('fInicio').value,
+            regla: document.getElementById('fRegla').value,
+            esDebito: document.getElementById('fDebito').value === 'si',
+            promesaFecha: document.getElementById('fPromesaFecha').value,
+            notas: document.getElementById('fNotas').value
+          };
+
+          if (id) {
+            const idx = state.plans.findIndex(p => p.id === id);
+            if (idx >= 0) {
+              const prev = state.plans[idx];
+              const updated = normalizePlan({
+                ...prev,
+                ...payload,
+                id: prev.id,
+                ultimoAviso: prev.ultimoAviso,
+                promesaNota: payload.promesaFecha ? prev.promesaNota : '',
+                historial: prev.historial
+              });
+              addHistory(updated, 'Edición', 'Se actualizaron los datos de la ficha.');
+              state.plans[idx] = updated;
+            }
+          } else {
+            const created = normalizePlan(payload);
+            addHistory(created, 'Alta manual', `Plan creado (${created.totalCuotas} cuotas de ${fmtMoney(created.monto)}).`);
+            state.plans.push(created);
+          }
+
+          saveStorage(true);
+          closeModal('planModal');
+          renderAll();
+          showToast(id ? 'Ficha actualizada.' : 'Nuevo plan agregado.');
+        };
+
+        document.getElementById('btnAddLogNote').onclick = () => {
+          const id = document.getElementById('fId').value;
+          const inp = document.getElementById('newLogInput');
+          const txt = inp.value.trim();
+          if (!id || !txt) return;
+          const p = state.plans.find(x => x.id === id);
+          if (!p) return;
+          addHistory(p, 'Nota', txt);
+          inp.value = '';
+          saveStorage(true);
+          renderBitacora(p);
+          renderAll();
+        };
+
+        document.getElementById('btnDeletePlanModal').onclick = () => {
+          const id = document.getElementById('fId').value;
+          const p = state.plans.find(x => x.id === id);
+          if (!p) return;
+          if (!confirm(`¿Eliminar el plan de ${p.nombre}?`)) return;
+          const prevSnap = snapshotPlans();
+          state.plans = state.plans.filter(x => x.id !== id);
+          saveStorage(true);
+          closeModal('planModal');
+          renderAll();
+          showToast(`Plan de ${p.nombre} eliminado.`, () => restoreSnapshot(prevSnap));
+        };
+
+        document.getElementById('btnSavePromise').onclick = () => {
+          const p = state.plans.find(x => x.id === state.activePromiseId);
+          const f = document.getElementById('pFecha').value;
+          const n = document.getElementById('pNota').value.trim();
+          if (!p || !parseISO(f)) { showToast('Ingresá una fecha válida.'); return; }
+          p.promesaFecha = f;
+          p.promesaNota = n;
+          addHistory(p, 'Promesa', `Compromiso para el ${fmtDateAR(f)}${n ? ' · ' + n : ''}.`);
+          saveStorage(true);
+          closeModal('promiseModal');
+          renderAll();
+          showToast(`Promesa registrada para el ${fmtDateAR(f)}.`);
+        };
+        document.getElementById('btnClearPromise').onclick = () => {
+          const p = state.plans.find(x => x.id === state.activePromiseId);
+          if (!p) return;
+          addHistory(p, 'Promesa quitada', `Se quitó la promesa del ${fmtDateAR(p.promesaFecha)}.`);
+          p.promesaFecha = '';
+          p.promesaNota = '';
+          saveStorage(true);
+          closeModal('promiseModal');
+          renderAll();
+          showToast('Promesa eliminada.');
+        };
+
+        document.getElementById('btnMsgSingle').onclick = () => {
+          if (!state.activeMsgContext) return;
+          state.activeMsgContext.mode = 'single';
+          updateMsgModalContent();
+        };
+        document.getElementById('btnMsgConsolidated').onclick = () => {
+          if (!state.activeMsgContext) return;
+          state.activeMsgContext.mode = 'consolidated';
+          updateMsgModalContent();
+        };
+        document.getElementById('msgToneSelect').onchange = (e) => {
+          if (!state.activeMsgContext) return;
+          state.activeMsgContext.tone = e.target.value;
+          updateMsgModalContent();
+        };
+        document.getElementById('btnCopyMsg').onclick = async () => {
+          const txt = document.getElementById('msgTextarea').value;
+          try {
+            await navigator.clipboard.writeText(txt);
+            recordNoticeIfChecked('Copiado');
+            showToast('Mensaje copiado al portapapeles.');
+          } catch {
+            document.getElementById('msgTextarea').select();
+            document.execCommand('copy');
+            recordNoticeIfChecked('Copiado');
+            showToast('Mensaje copiado.');
+          }
+        };
+        document.getElementById('btnOpenWA').onclick = () => {
+          const txt = document.getElementById('msgTextarea').value;
+          recordNoticeIfChecked('WhatsApp');
+          window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+        };
+
+        document.getElementById('btnOpenTemplates').onclick = () => {
+          document.getElementById('tplPreventivo').value = state.templates.preventivo;
+          document.getElementById('tplHoy').value = state.templates.hoy;
+          document.getElementById('tplAtraso').value = state.templates.atraso;
+          document.getElementById('tplFuerte').value = state.templates.fuerte;
+          document.getElementById('tplPromesa').value = state.templates.promesa_incumplida;
+          document.getElementById('tplConsolidado').value = state.templates.consolidado;
+          openModal('templatesModal');
+        };
+        document.getElementById('btnSaveTemplates').onclick = () => {
+          state.templates = {
+            preventivo: document.getElementById('tplPreventivo').value,
+            hoy: document.getElementById('tplHoy').value,
+            atraso: document.getElementById('tplAtraso').value,
+            fuerte: document.getElementById('tplFuerte').value,
+            promesa_incumplida: document.getElementById('tplPromesa').value,
+            consolidado: document.getElementById('tplConsolidado').value
+          };
+          saveStorage(false);
+          closeModal('templatesModal');
+          showToast('Plantillas guardadas.');
+        };
+        document.getElementById('btnResetTemplates').onclick = () => {
+          state.templates = { ...DEFAULT_TEMPLATES };
+          document.getElementById('tplPreventivo').value = state.templates.preventivo;
+          document.getElementById('tplHoy').value = state.templates.hoy;
+          document.getElementById('tplAtraso').value = state.templates.atraso;
+          document.getElementById('tplFuerte').value = state.templates.fuerte;
+          document.getElementById('tplPromesa').value = state.templates.promesa_incumplida;
+          document.getElementById('tplConsolidado').value = state.templates.consolidado;
+          saveStorage(false);
+          showToast('Plantillas restauradas.');
+        };
+
+        document.querySelectorAll('[data-close]').forEach(btn => {
+          btn.onclick = () => closeModal(btn.dataset.close);
+        });
+        document.querySelectorAll('.modal-backdrop').forEach(bd => {
+          bd.onclick = (e) => { if (e.target === bd) bd.classList.remove('open'); };
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+          }
+        });
+      }
+
+      loadStorage();
+      initEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
